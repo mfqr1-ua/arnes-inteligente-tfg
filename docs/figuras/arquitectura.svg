@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 430" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#555" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <style>
+      .b{stroke-width:1.5;rx:10}
+      .ttl{font-size:14px;font-weight:bold}
+      .sub{font-size:10px;fill:#555}
+      .lab{font-size:10px;fill:#444;font-style:italic}
+      .wire{fill:none;stroke:#555;stroke-width:1.6}
+    </style>
+  </defs>
+
+  <text x="30" y="30" font-size="18" font-weight="bold" fill="#111">Arquitectura del sistema — flujo de datos</text>
+
+  <!-- Fila superior: adquisicion e ingesta -->
+  <g>
+    <rect x="30" y="60" width="160" height="74" rx="10" fill="#E8EEF4" stroke="#2563EB"/>
+    <text x="110" y="90" text-anchor="middle" class="ttl" fill="#1c4e80">Sensores</text>
+    <text x="110" y="110" text-anchor="middle" class="sub">MPU6050 · MAX30102</text>
+    <text x="110" y="124" text-anchor="middle" class="sub">GPS NEO-6M</text>
+
+    <rect x="250" y="60" width="160" height="74" rx="10" fill="#E8EEF4" stroke="#2563EB"/>
+    <text x="330" y="90" text-anchor="middle" class="ttl" fill="#1c4e80">ESP32</text>
+    <text x="330" y="110" text-anchor="middle" class="sub">lee sensores y</text>
+    <text x="330" y="124" text-anchor="middle" class="sub">envía por WiFi/MQTT</text>
+
+    <rect x="470" y="60" width="150" height="74" rx="10" fill="#FFF8E6" stroke="#E0A500"/>
+    <text x="545" y="90" text-anchor="middle" class="ttl" fill="#8a6500">Broker MQTT</text>
+    <text x="545" y="110" text-anchor="middle" class="sub">Mosquitto</text>
+    <text x="545" y="124" text-anchor="middle" class="sub">recibe la telemetría</text>
+
+    <rect x="680" y="60" width="170" height="74" rx="10" fill="#EAF6EF" stroke="#2E8B57"/>
+    <text x="765" y="90" text-anchor="middle" class="ttl" fill="#1f5e3c">InfluxDB</text>
+    <text x="765" y="110" text-anchor="middle" class="sub">base de datos de</text>
+    <text x="765" y="124" text-anchor="middle" class="sub">series temporales</text>
+  </g>
+
+  <path class="wire" d="M190,97 H250" marker-end="url(#ar)"/>
+  <path class="wire" d="M410,97 H470" marker-end="url(#ar)"/>
+  <path class="wire" d="M620,97 H680" marker-end="url(#ar)"/>
+
+  <!-- CNN debajo de InfluxDB -->
+  <rect x="660" y="230" width="210" height="74" rx="10" fill="#F3EAFB" stroke="#7A4FB5"/>
+  <text x="765" y="260" text-anchor="middle" class="ttl" fill="#5a2e80">Clasificador (CNN)</text>
+  <text x="765" y="280" text-anchor="middle" class="sub">lee la señal cruda y escribe</text>
+  <text x="765" y="294" text-anchor="middle" class="sub">la etiqueta: sueño/actividad</text>
+  <!-- flechas influx <-> cnn -->
+  <path class="wire" d="M745,134 V230" marker-end="url(#ar)"/>
+  <path class="wire" d="M785,230 V134" marker-end="url(#ar)"/>
+  <text x="700" y="185" class="lab" text-anchor="end">señal</text>
+  <text x="830" y="185" class="lab">etiquetas</text>
+
+  <!-- Agente -->
+  <rect x="360" y="230" width="190" height="74" rx="10" fill="#E8EEF4" stroke="#2563EB"/>
+  <text x="455" y="260" text-anchor="middle" class="ttl" fill="#1c4e80">Agente (LangChain)</text>
+  <text x="455" y="280" text-anchor="middle" class="sub">modelo de lenguaje local</text>
+  <text x="455" y="294" text-anchor="middle" class="sub">(Ollama) · consulta datos</text>
+
+  <!-- App -->
+  <rect x="60" y="230" width="190" height="74" rx="10" fill="#E8EEF4" stroke="#2563EB"/>
+  <text x="155" y="260" text-anchor="middle" class="ttl" fill="#1c4e80">App móvil</text>
+  <text x="155" y="280" text-anchor="middle" class="sub">mapa · resumen del día</text>
+  <text x="155" y="294" text-anchor="middle" class="sub">chat con el agente</text>
+
+  <!-- flechas influx -> agente -> app -->
+  <path class="wire" d="M660,267 H550" marker-end="url(#ar)"/>
+  <text x="605" y="258" class="lab" text-anchor="middle">consulta</text>
+  <path class="wire" d="M360,267 H250" marker-end="url(#ar)"/>
+  <text x="305" y="258" class="lab" text-anchor="middle">respuesta</text>
+
+  <text x="30" y="360" class="sub" font-style="italic">El acelerómetro lo interpreta la CNN (qué hace el perro). El agente solo consulta y redacta en lenguaje natural; no clasifica.</text>
+</svg>

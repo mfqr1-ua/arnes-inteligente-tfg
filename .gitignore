@@ -1,0 +1,43 @@
+# --- Python ---
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# --- Secretos y configuración local ---
+.env
+*.env
+secrets.*
+
+# --- Datos y modelos (no subir datasets grandes ni modelos entrenados) ---
+datos/
+data/
+*.csv
+*.tsv
+*.parquet
+*.h5
+*.keras
+*.pt
+*.onnx
+modelos/
+
+# --- Arduino / firmware compilado ---
+build/
+*.hex
+*.bin
+*.elf
+
+# --- InfluxDB / volúmenes locales ---
+influx-data/
+
+# --- Editores e IDE ---
+.vscode/
+.idea/
+*.swp
+
+# --- Sistema operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 720" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <style>
+      .t{fill:#1F2937}
+      .g{fill:#6B7280}
+      .sm{font-size:10px}
+      .xs{font-size:9px}
+      .bd{font-weight:bold}
+      .hd{font-size:17px;font-weight:bold;fill:#fff}
+      .hsub{font-size:10px;fill:#DCE6F7}
+      .body{font-size:11px;fill:#1F2937}
+      .wt{fill:#fff}
+      .cap{font-size:13px;fill:#374151}
+      .ttl{font-size:20px;font-weight:bold;fill:#111}
+    </style>
+  </defs>
+
+  <text x="30" y="34" class="ttl">App del arnés — bocetos de pantallas</text>
+  <text x="30" y="56" class="cap">Lo que vería el dueño: ubicación, resumen diario (actividad y sueño deducidos por la IA) y chat con el agente.</text>
+
+  <!-- ============ PANTALLA 1: UBICACION ============ -->
+  <g transform="translate(40,80)">
+    <rect x="0" y="0" width="280" height="560" rx="30" fill="#15181e"/>
+    <rect x="14" y="16" width="252" height="528" rx="18" fill="#fff"/>
+    <!-- header -->
+    <path d="M14,34 a18,18 0 0 1 18,-18 h216 a18,18 0 0 1 18,18 v44 h-252 z" fill="#2563EB"/>
+    <text x="28" y="30" class="wt xs">12:45</text>
+    <rect x="232" y="22" width="22" height="10" rx="2" fill="#fff" opacity="0.85"/>
+    <text x="28" y="58" class="hd">Toby</text>
+    <text x="28" y="72" class="hsub">En casa · ahora mismo</text>
+
+    <!-- mapa -->
+    <rect x="28" y="92" width="224" height="250" rx="12" fill="#E8EEF4"/>
+    <line x1="28" y1="170" x2="252" y2="150" stroke="#fff" stroke-width="7"/>
+    <line x1="90" y1="92" x2="120" y2="342" stroke="#fff" stroke-width="7"/>
+    <line x1="28" y1="270" x2="252" y2="250" stroke="#fff" stroke-width="6"/>
+    <line x1="190" y1="92" x2="210" y2="342" stroke="#fff" stroke-width="6"/>
+    <!-- ruta -->
+    <path d="M70,300 L110,250 L150,235 L150,180" fill="none" stroke="#2563EB" stroke-width="3" stroke-dasharray="5 5"/>
+    <!-- pin -->
+    <circle cx="150" cy="178" r="22" fill="#2563EB" opacity="0.15"/>
+    <path d="M150,150 c-11,0 -20,9 -20,20 c0,15 20,30 20,30 c0,0 20,-15 20,-30 c0,-11 -9,-20 -20,-20 z" fill="#E11D48"/>
+    <circle cx="150" cy="170" r="7" fill="#fff"/>
+
+    <!-- tarjeta estado -->
+    <rect x="28" y="356" width="224" height="72" rx="12" fill="#F3F4F6"/>
+    <circle cx="48" cy="384" r="7" fill="#16A34A"/>
+    <text x="64" y="382" class="body bd">Caminando</text>
+    <text x="64" y="400" class="g sm">Parque del Oeste</text>
+    <text x="240" y="382" text-anchor="end" class="g sm">12:45</text>
+    <text x="64" y="416" class="g xs">Última actualización hace 10 s</text>
+
+    <!-- nav -->
+    <rect x="14" y="500" width="252" height="44" fill="#F9FAFB"/>
+    <line x1="14" y1="500" x2="266" y2="500" stroke="#E5E7EB" stroke-width="1"/>
+    <path d="M60,512 c-6,0 -10,4 -10,10 c0,8 10,14 10,14 c0,0 10,-6 10,-14 c0,-6 -4,-10 -10,-10 z" fill="#2563EB"/>
+    <text x="60" y="538" text-anchor="middle" class="xs" fill="#2563EB">Mapa</text>
+    <rect x="135" y="514" width="3" height="14" fill="#9CA3AF"/><rect x="140" y="510" width="3" height="18" fill="#9CA3AF"/><rect x="145" y="518" width="3" height="10" fill="#9CA3AF"/>
+    <text x="140" y="538" text-anchor="middle" class="xs g">Resumen</text>
+    <rect x="212" y="513" width="18" height="13" rx="3" fill="#9CA3AF"/><path d="M218,526 l-3,5 l6,-3 z" fill="#9CA3AF"/>
+    <text x="221" y="538" text-anchor="middle" class="xs g">Chat</text>
+  </g>
+
+  <!-- ============ PANTALLA 2: RESUMEN ============ -->
+  <g transform="translate(360,80)">
+    <rect x="0" y="0" width="280" height="560" rx="30" fill="#15181e"/>
+    <rect x="14" y="16" width="252" height="528" rx="18" fill="#fff"/>
+    <path d="M14,34 a18,18 0 0 1 18,-18 h216 a18,18 0 0 1 18,18 v44 h-252 z" fill="#2563EB"/>
+    <text x="28" y="30" class="wt xs">12:45</text>
+    <rect x="232" y="22" width="22" height="10" rx="2" fill="#fff" opacity="0.85"/>
+    <text x="28" y="58" class="hd">Resumen de hoy</text>
+    <text x="28" y="72" class="hsub">Toby · martes</text>
+
+    <!-- sueno -->
+    <rect x="28" y="92" width="224" height="78" rx="12" fill="#EEF0FF"/>
+    <path d="M52,118 a14,14 0 1 0 12,22 a16,16 0 1 1 -12,-22 z" fill="#6366F1"/>
+    <text x="80" y="118" class="g sm">Sueño</text>
+    <text x="80" y="138" class="t bd" font-size="16">6 h 20 min</text>
+    <text x="80" y="156" class="sm" fill="#16A34A">+1 h respecto a su media</text>
+
+    <!-- actividad -->
+    <rect x="28" y="182" width="224" height="96" rx="12" fill="#ECFDF3"/>
+    <text x="44" y="206" class="g sm">Actividad</text>
+    <rect x="44" y="216" width="192" height="16" rx="4" fill="#D1FAE5"/>
+    <rect x="44" y="216" width="96" height="16" rx="4" fill="#9CA3AF"/>
+    <rect x="140" y="216" width="64" height="16" fill="#16A34A"/>
+    <rect x="204" y="216" width="32" height="16" rx="4" fill="#065F46"/>
+    <circle cx="48" cy="250" r="5" fill="#9CA3AF"/><text x="58" y="254" class="xs t">Quieto 3 h</text>
+    <circle cx="120" cy="250" r="5" fill="#16A34A"/><text x="130" y="254" class="xs t">Caminando 1 h</text>
+    <circle cx="48" cy="268" r="5" fill="#065F46"/><text x="58" y="272" class="xs t">Corriendo 20 min</text>
+
+    <!-- frecuencia -->
+    <rect x="28" y="290" width="224" height="66" rx="12" fill="#FFF1F3"/>
+    <path d="M52,316 c-4,-6 -14,-4 -14,4 c0,7 14,14 14,14 c0,0 14,-7 14,-14 c0,-8 -10,-10 -14,-4 z" fill="#E11D48"/>
+    <text x="80" y="312" class="g sm">Frecuencia cardíaca</text>
+    <text x="80" y="334" class="t bd" font-size="16">72 ppm</text>
+    <text x="150" y="334" class="g sm">en reposo</text>
+
+    <!-- linea del dia -->
+    <text x="28" y="382" class="g sm">Línea del día</text>
+    <rect x="28" y="390" width="224" height="16" rx="3" fill="#6366F1"/>
+    <rect x="92" y="390" width="70" height="16" fill="#9CA3AF"/>
+    <rect x="162" y="390" width="40" height="16" fill="#16A34A"/>
+    <rect x="202" y="390" width="14" height="16" fill="#065F46"/>
+    <rect x="216" y="390" width="36" height="16" rx="3" fill="#9CA3AF"/>
+    <text x="28" y="420" class="xs g">0 h</text>
+    <text x="138" y="420" text-anchor="middle" class="xs g">12 h</text>
+    <text x="252" y="420" text-anchor="end" class="xs g">24 h</text>
+
+    <!-- nav -->
+    <rect x="14" y="500" width="252" height="44" fill="#F9FAFB"/>
+    <line x1="14" y1="500" x2="266" y2="500" stroke="#E5E7EB" stroke-width="1"/>
+    <path d="M60,512 c-6,0 -10,4 -10,10 c0,8 10,14 10,14 c0,0 10,-6 10,-14 c0,-6 -4,-10 -10,-10 z" fill="#9CA3AF"/>
+    <text x="60" y="538" text-anchor="middle" class="xs g">Mapa</text>
+    <rect x="135" y="514" width="3" height="14" fill="#2563EB"/><rect x="140" y="510" width="3" height="18" fill="#2563EB"/><rect x="145" y="518" width="3" height="10" fill="#2563EB"/>
+    <text x="140" y="538" text-anchor="middle" class="xs" fill="#2563EB">Resumen</text>
+    <rect x="212" y="513" width="18" height="13" rx="3" fill="#9CA3AF"/><path d="M218,526 l-3,5 l6,-3 z" fill="#9CA3AF"/>
+    <text x="221" y="538" text-anchor="middle" class="xs g">Chat</text>
+  </g>
+
+  <!-- ============ PANTALLA 3: CHAT ============ -->
+  <g transform="translate(680,80)">
+    <rect x="0" y="0" width="280" height="560" rx="30" fill="#15181e"/>
+    <rect x="14" y="16" width="252" height="528" rx="18" fill="#fff"/>
+    <path d="M14,34 a18,18 0 0 1 18,-18 h216 a18,18 0 0 1 18,18 v44 h-252 z" fill="#2563EB"/>
+    <text x="28" y="30" class="wt xs">12:45</text>
+    <rect x="232" y="22" width="22" height="10" rx="2" fill="#fff" opacity="0.85"/>
+    <text x="28" y="58" class="hd">Asistente</text>
+    <text x="28" y="72" class="hsub">Pregúntame sobre Toby</text>
+
+    <!-- agente 1 -->
+    <rect x="28" y="92" width="186" height="46" rx="12" fill="#F3F4F6"/>
+    <text x="40" y="112" class="body">Soy el asistente de Toby.</text>
+    <text x="40" y="128" class="body">Pregúntame lo que quieras.</text>
+    <!-- user 1 -->
+    <rect x="92" y="150" width="160" height="30" rx="12" fill="#2563EB"/>
+    <text x="240" y="170" text-anchor="end" class="body wt">¿Ha dormido bien hoy?</text>
+    <!-- agente 2 -->
+    <rect x="28" y="192" width="200" height="46" rx="12" fill="#F3F4F6"/>
+    <text x="40" y="212" class="body">Sí. Ha dormido 6 h 20 min,</text>
+    <text x="40" y="228" class="body">una hora más que su media.</text>
+    <!-- user 2 -->
+    <rect x="106" y="250" width="146" height="30" rx="12" fill="#2563EB"/>
+    <text x="240" y="270" text-anchor="end" class="body wt">¿Cuánto ha corrido?</text>
+    <!-- agente 3 -->
+    <rect x="28" y="292" width="200" height="46" rx="12" fill="#F3F4F6"/>
+    <text x="40" y="312" class="body">Hoy ha corrido 20 min,</text>
+    <text x="40" y="328" class="body">sobre todo esta mañana.</text>
+
+    <!-- input -->
+    <rect x="28" y="452" width="186" height="34" rx="17" fill="#F3F4F6"/>
+    <text x="44" y="473" class="g sm">Escribe un mensaje…</text>
+    <circle cx="234" cy="469" r="17" fill="#2563EB"/>
+    <path d="M226,469 l16,-6 l-6,6 l6,6 z" fill="#fff"/>
+
+    <!-- nav -->
+    <rect x="14" y="500" width="252" height="44" fill="#F9FAFB"/>
+    <line x1="14" y1="500" x2="266" y2="500" stroke="#E5E7EB" stroke-width="1"/>
+    <path d="M60,512 c-6,0 -10,4 -10,10 c0,8 10,14 10,14 c0,0 10,-6 10,-14 c0,-6 -4,-10 -10,-10 z" fill="#9CA3AF"/>
+    <text x="60" y="538" text-anchor="middle" class="xs g">Mapa</text>
+    <rect x="135" y="514" width="3" height="14" fill="#9CA3AF"/><rect x="140" y="510" width="3" height="18" fill="#9CA3AF"/><rect x="145" y="518" width="3" height="10" fill="#9CA3AF"/>
+    <text x="140" y="538" text-anchor="middle" class="xs g">Resumen</text>
+    <rect x="212" y="513" width="18" height="13" rx="3" fill="#2563EB"/><path d="M218,526 l-3,5 l6,-3 z" fill="#2563EB"/>
+    <text x="221" y="538" text-anchor="middle" class="xs" fill="#2563EB">Chat</text>
+  </g>
+</svg>

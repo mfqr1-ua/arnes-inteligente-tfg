@@ -1,0 +1,39 @@
+# docker-compose.yml
+# Levanta dos servicios: el broker MQTT (Mosquitto) y la base de datos
+# de series temporales (InfluxDB). Con un solo comando los tienes los dos
+# funcionando, sin instalar nada a mano.
+#
+# Arrancar:   docker compose up -d
+# Parar:      docker compose down
+# Ver logs:   docker compose logs -f
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: arnes-mosquitto
+    ports:
+      - "1883:1883"          # puerto estándar de MQTT
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+    restart: unless-stopped
+
+  influxdb:
+    image: influxdb:2.7
+    container_name: arnes-influxdb
+    ports:
+      - "8086:8086"          # interfaz web y API de InfluxDB
+    environment:
+      # Estos valores configuran InfluxDB automáticamente la primera vez.
+      # Para un TFG en local son suficientes; NO los uses tal cual en producción.
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=arnes12345
+      - DOCKER_INFLUXDB_INIT_ORG=arnes
+      - DOCKER_INFLUXDB_INIT_BUCKET=telemetria
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=token-dev-arnes-0001
+    volumes:
+      - influx-data:/var/lib/influxdb2   # los datos sobreviven a reinicios
+    restart: unless-stopped
+
+volumes:
+  influx-data:
