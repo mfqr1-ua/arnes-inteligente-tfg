@@ -1,0 +1,11 @@
+# Librerías para entrenar el clasificador.
+# Instálalas con:  pip install -r requirements.txt
+# Recomendado: Python 3.10, 3.11 o 3.12.
+influxdb-client==1.43.0
+pandas
+numpy
+scikit-learn
+matplotlib
+tensorflow
+joblib
+jupyter

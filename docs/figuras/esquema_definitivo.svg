@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <style>
+      .ttl{font-size:19px;font-weight:bold;fill:#111}
+      .cap{font-size:12px;fill:#444}
+      .mod{font-size:13px;font-weight:bold}
+      .sub{font-size:9px;fill:#555}
+      .pin{font-size:9.5px;fill:#222}
+      .pinw{font-size:9.5px;fill:#fff}
+      .lab{font-size:9px;fill:#555}
+      .w{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+      .zone{font-size:11px;font-weight:bold;fill:#777}
+    </style>
+  </defs>
+
+  <text x="28" y="30" class="ttl">Esquema de conexiones DEFINITIVO — lógica + alimentación</text>
+
+  <!-- Leyenda -->
+  <g transform="translate(28,46)">
+    <line x1="0" y1="6" x2="22" y2="6" class="w" stroke="#C0392B"/><text x="27" y="9" class="lab" font-size="10">3V3</text>
+    <line x1="70" y1="6" x2="92" y2="6" class="w" stroke="#333"/><text x="97" y="9" class="lab" font-size="10">GND</text>
+    <line x1="150" y1="6" x2="172" y2="6" class="w" stroke="#2E6DB4"/><text x="177" y="9" class="lab" font-size="10">SDA</text>
+    <line x1="220" y1="6" x2="242" y2="6" class="w" stroke="#2E8B57"/><text x="247" y="9" class="lab" font-size="10">SCL</text>
+    <line x1="290" y1="6" x2="312" y2="6" class="w" stroke="#E08020"/><text x="317" y="9" class="lab" font-size="10">GPS TX→RX</text>
+    <line x1="410" y1="6" x2="432" y2="6" class="w" stroke="#C9A300"/><text x="437" y="9" class="lab" font-size="10">ESP32 TX→GPS RX</text>
+    <line x1="565" y1="6" x2="587" y2="6" class="w" stroke="#7A4FB5" stroke-dasharray="5 4"/><text x="592" y="9" class="lab" font-size="10">INT (opcional)</text>
+    <line x1="690" y1="6" x2="712" y2="6" class="w" stroke="#C0392B" stroke-width="4"/><text x="717" y="9" class="lab" font-size="10">alimentación batería</text>
+  </g>
+
+  <text x="28" y="92" class="zone">LÓGICA Y SENSORES</text>
+
+  <!-- ===== CABLES (debajo de las cajas) ===== -->
+  <path class="w" stroke="#C0392B" d="M550,140 H590"/>
+  <path class="w" stroke="#C0392B" d="M590,130 V382"/>
+  <path class="w" stroke="#C0392B" d="M590,130 H720"/>
+  <path class="w" stroke="#C0392B" d="M590,268 H720"/>
+  <path class="w" stroke="#C0392B" d="M590,382 H720"/>
+  <circle cx="590" cy="140" r="3.2" fill="#C0392B"/>
+
+  <path class="w" stroke="#333" d="M550,170 H604"/>
+  <path class="w" stroke="#333" d="M604,152 V404"/>
+  <path class="w" stroke="#333" d="M604,152 H720"/>
+  <path class="w" stroke="#333" d="M604,290 H720"/>
+  <path class="w" stroke="#333" d="M604,404 H720"/>
+  <circle cx="604" cy="170" r="3.2" fill="#333"/>
+
+  <path class="w" stroke="#2E6DB4" d="M550,225 H618"/>
+  <path class="w" stroke="#2E6DB4" d="M618,174 V312"/>
+  <path class="w" stroke="#2E6DB4" d="M618,174 H720"/>
+  <path class="w" stroke="#2E6DB4" d="M618,312 H720"/>
+  <circle cx="618" cy="225" r="3.2" fill="#2E6DB4"/>
+
+  <path class="w" stroke="#2E8B57" d="M550,260 H632"/>
+  <path class="w" stroke="#2E8B57" d="M632,196 V330"/>
+  <path class="w" stroke="#2E8B57" d="M632,196 H720"/>
+  <path class="w" stroke="#2E8B57" d="M632,330 H720"/>
+  <circle cx="632" cy="260" r="3.2" fill="#2E8B57"/>
+
+  <path class="w" stroke="#7A4FB5" stroke-dasharray="5 4" d="M550,300 H646 V216 H720"/>
+  <path class="w" stroke="#E08020" d="M550,350 H664 V426 H720"/>
+  <path class="w" stroke="#C9A300" d="M550,385 H678 V446 H720"/>
+
+  <!-- ===== ESP32 ===== -->
+  <rect x="360" y="110" width="190" height="300" rx="8" fill="#2B2F36" stroke="#11141a" stroke-width="2"/>
+  <text x="455" y="135" text-anchor="middle" class="mod" fill="#fff">ESP32-PICO-KIT</text>
+  <text x="455" y="151" text-anchor="middle" class="sub" fill="#cfd3da">microcontrolador · 3,3 V</text>
+  <circle cx="550" cy="140" r="3.2" fill="#C0392B"/><text x="544" y="143" text-anchor="end" class="pinw">3V3</text>
+  <circle cx="550" cy="170" r="3.2" fill="#333"/><text x="544" y="173" text-anchor="end" class="pinw">GND</text>
+  <circle cx="550" cy="225" r="3.2" fill="#2E6DB4"/><text x="544" y="228" text-anchor="end" class="pinw">21 SDA</text>
+  <circle cx="550" cy="260" r="3.2" fill="#2E8B57"/><text x="544" y="263" text-anchor="end" class="pinw">22 SCL</text>
+  <circle cx="550" cy="300" r="3.2" fill="#7A4FB5"/><text x="544" y="303" text-anchor="end" class="pinw">25 INT</text>
+  <circle cx="550" cy="350" r="3.2" fill="#E08020"/><text x="544" y="353" text-anchor="end" class="pinw">26 RX</text>
+  <circle cx="550" cy="385" r="3.2" fill="#C9A300"/><text x="544" y="388" text-anchor="end" class="pinw">27 TX</text>
+  <circle cx="410" cy="410" r="3.2" fill="#C0392B"/><text x="410" y="400" text-anchor="middle" class="pinw">5V/VIN</text>
+  <circle cx="465" cy="410" r="3.2" fill="#333"/><text x="470" y="400" text-anchor="start" class="pinw">GND</text>
+
+  <!-- ===== Sensores ===== -->
+  <rect x="720" y="110" width="190" height="116" rx="8" fill="#DCEAF7" stroke="#2E6DB4" stroke-width="2"/>
+  <text x="858" y="150" text-anchor="middle" class="mod" fill="#1c4e80">MPU6050</text>
+  <text x="858" y="166" text-anchor="middle" class="sub">acelerómetro · 0x68</text>
+  <circle cx="720" cy="130" r="3.2" fill="#C0392B"/><text x="727" y="133" class="pin">VCC</text>
+  <circle cx="720" cy="152" r="3.2" fill="#333"/><text x="727" y="155" class="pin">GND</text>
+  <circle cx="720" cy="174" r="3.2" fill="#2E6DB4"/><text x="727" y="177" class="pin">SDA</text>
+  <circle cx="720" cy="196" r="3.2" fill="#2E8B57"/><text x="727" y="199" class="pin">SCL</text>
+  <circle cx="720" cy="216" r="3.2" fill="#7A4FB5"/><text x="727" y="219" class="pin">INT</text>
+
+  <rect x="720" y="246" width="190" height="94" rx="8" fill="#EAD9F2" stroke="#7A4FB5" stroke-width="2"/>
+  <text x="858" y="278" text-anchor="middle" class="mod" fill="#5a2e80">MAX30102</text>
+  <text x="858" y="294" text-anchor="middle" class="sub">pulsómetro · 0x57</text>
+  <circle cx="720" cy="268" r="3.2" fill="#C0392B"/><text x="727" y="271" class="pin">VIN</text>
+  <circle cx="720" cy="290" r="3.2" fill="#333"/><text x="727" y="293" class="pin">GND</text>
+  <circle cx="720" cy="312" r="3.2" fill="#2E6DB4"/><text x="727" y="315" class="pin">SDA</text>
+  <circle cx="720" cy="330" r="3.2" fill="#2E8B57"/><text x="727" y="333" class="pin">SCL</text>
+
+  <rect x="720" y="360" width="190" height="94" rx="8" fill="#DDEFE4" stroke="#2E8B57" stroke-width="2"/>
+  <text x="858" y="392" text-anchor="middle" class="mod" fill="#1f5e3c">GPS NEO-6M</text>
+  <text x="858" y="408" text-anchor="middle" class="sub">UART · 9600 bps · antena</text>
+  <circle cx="720" cy="382" r="3.2" fill="#C0392B"/><text x="727" y="385" class="pin">VCC</text>
+  <circle cx="720" cy="404" r="3.2" fill="#333"/><text x="727" y="407" class="pin">GND</text>
+  <circle cx="720" cy="426" r="3.2" fill="#E08020"/><text x="727" y="429" class="pin">TX</text>
+  <circle cx="720" cy="446" r="3.2" fill="#C9A300"/><text x="727" y="449" class="pin">RX</text>
+
+  <text x="598" y="430" class="lab" font-size="10" fill="#9a6b00">TX↔RX cruzados</text>
+
+  <!-- =================== ALIMENTACIÓN =================== -->
+  <text x="28" y="520" class="zone">ALIMENTACIÓN Y CARGA (versión final, autónoma)</text>
+
+  <path class="w" stroke="#C0392B" stroke-width="4" d="M220,580 H300"/>
+  <path class="w" stroke="#333" stroke-width="4" d="M220,604 H300"/>
+  <text x="252" y="574" text-anchor="middle" class="lab" font-size="10">5 V</text>
+
+  <path class="w" stroke="#C0392B" stroke-width="4" d="M580,576 H500"/>
+  <path class="w" stroke="#333" stroke-width="4" d="M580,604 H500"/>
+
+  <path class="w" stroke="#C0392B" stroke-width="4" d="M400,540 V489"/>
+  <path class="w" stroke="#C0392B" stroke-width="4" d="M400,455 V410"/>
+  <path class="w" stroke="#333" stroke-width="4" d="M465,540 V410"/>
+  <text x="486" y="468" class="lab" font-size="10" fill="#8a2b2b">BAT 3,0–4,2 V</text>
+
+  <rect x="80" y="560" width="140" height="64" rx="8" fill="#EFEFEF" stroke="#888" stroke-width="1.5"/>
+  <text x="150" y="588" text-anchor="middle" class="mod" fill="#333">Carga USB-C</text>
+  <text x="150" y="606" text-anchor="middle" class="sub">enchufe de 5 V</text>
+
+  <rect x="300" y="540" width="200" height="110" rx="8" fill="#DDEFE4" stroke="#2E8B57" stroke-width="2"/>
+  <text x="400" y="598" text-anchor="middle" class="mod" fill="#1f5e3c">Módulo de carga</text>
+  <text x="400" y="614" text-anchor="middle" class="sub">TP4056 (con USB-C)</text>
+  <text x="306" y="566" class="pin" fill="#1f5e3c">VIN</text>
+  <text x="306" y="608" class="pin" fill="#1f5e3c">GND</text>
+  <text x="494" y="566" text-anchor="end" class="pin" fill="#1f5e3c">BAT</text>
+  <text x="494" y="608" text-anchor="end" class="pin" fill="#1f5e3c">GND</text>
+
+  <rect x="360" y="455" width="80" height="34" rx="6" fill="#FFF8E6" stroke="#E0A500" stroke-width="1.5"/>
+  <text x="400" y="476" text-anchor="middle" class="sub" fill="#8a6500">interruptor</text>
+
+  <rect x="580" y="556" width="150" height="64" rx="8" fill="#FFF4D6" stroke="#C9A300" stroke-width="2"/>
+  <text x="655" y="584" text-anchor="middle" class="mod" fill="#7a6500">Batería LiPo</text>
+  <text x="655" y="602" text-anchor="middle" class="sub">3,7 V · 2000 mAh</text>
+  <text x="566" y="579" text-anchor="end" class="pin" fill="#C0392B">+</text>
+  <text x="566" y="607" text-anchor="end" class="pin" fill="#333">−</text>
+
+  <rect x="80" y="680" width="650" height="80" rx="8" fill="#FDECEA" stroke="#C0392B" stroke-width="1.5"/>
+  <text x="96" y="704" class="cap" font-weight="bold" fill="#8a2b2b">Reglas de oro de la alimentación</text>
+  <text x="96" y="724" class="cap">1) La salida BAT del cargador va al pin 5V/VIN del ESP32 — NUNCA al pin 3V3.</text>
+  <text x="96" y="740" class="cap">2) Los sensores se alimentan del pin 3V3 del ESP32, no de la batería.</text>
+  <text x="96" y="756" class="cap">3) Durante el desarrollo, alimenta por USB; la batería es solo para la versión final.</text>
+</svg>
