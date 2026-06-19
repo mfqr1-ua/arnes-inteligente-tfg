@@ -51,16 +51,22 @@ def on_message(client, userdata, msg):
         return
 
     try:
+        # El acelerometro es obligatorio (es la entrada del clasificador).
         punto = (
             Point("telemetria")
             .tag("dispositivo", d.get("dispositivo", "desconocido"))
             .field("ax", float(d["ax"]))
             .field("ay", float(d["ay"]))
             .field("az", float(d["az"]))
-            .field("bpm", float(d["bpm"]))
-            .field("lat", float(d["lat"]))
-            .field("lon", float(d["lon"]))
         )
+        # Campos opcionales: el dispositivo real puede no enviar pulso
+        # (pulsometro descartado) o no tener fix de GPS todavia.
+        if "bpm" in d and d["bpm"] is not None:
+            punto = punto.field("bpm", float(d["bpm"]))
+        if "lat" in d and d["lat"] is not None:
+            punto = punto.field("lat", float(d["lat"]))
+        if "lon" in d and d["lon"] is not None:
+            punto = punto.field("lon", float(d["lon"]))
         if "estado_real" in d:
             punto = punto.tag("estado_real", d["estado_real"])
         if "tamano" in d:

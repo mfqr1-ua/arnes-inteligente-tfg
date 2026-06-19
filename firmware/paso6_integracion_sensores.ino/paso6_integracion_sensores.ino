@@ -100,7 +100,7 @@ void loop() {
 
   // 3) Cada segundo, sacar un resumen por el Monitor
   if (ahora - ultimoResumen >= 1000) {
-    ultimoResumen = ahora;
+      ultimoResumen = ahora;
 
     Serial.print("ACEL g: ");
     Serial.print(ax, 3); Serial.print(", ");
