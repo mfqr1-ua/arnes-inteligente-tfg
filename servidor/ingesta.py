@@ -1,22 +1,12 @@
-"""
-ingesta.py  (versión mejorada)
-------------------------------
-Escucha MQTT y guarda en InfluxDB. Cambios respecto a la versión anterior:
-
-  - Usa la marca de tiempo del mensaje (ts) como tiempo del dato, para que las
-    lecturas queden bien espaciadas (necesario para el ventaneo de la CNN).
-  - Escribe por LOTES (batching), de modo que aguanta el ritmo rápido del
-    simulador (25 Hz) sin atascarse.
-  - Guarda también las etiquetas 'estado_real' y 'tamano' como tags.
-
-Ejecutar (con el broker e InfluxDB levantados):  python ingesta.py
-Parar: Ctrl + C
-"""
+# ingesta.py — suscriptor MQTT que guarda datos en InfluxDB
+# Arrancar: python ingesta.py
 
 import json
+import time
 from datetime import datetime, timezone
 import paho.mqtt.client as mqtt
 from influxdb_client import InfluxDBClient, Point, WritePrecision
+import requests
 
 # --- MQTT ---
 BROKER = "localhost"
@@ -30,8 +20,6 @@ INFLUX_ORG = "arnes"
 INFLUX_BUCKET = "telemetria"
 
 influx = InfluxDBClient(url=INFLUX_URL, token=INFLUX_TOKEN, org=INFLUX_ORG)
-# write_api por defecto: agrupa los puntos en lotes y los envía de forma
-# eficiente (ideal para muchos mensajes por segundo).
 write_api = influx.write_api()
 
 
@@ -51,16 +39,16 @@ def on_message(client, userdata, msg):
         return
 
     try:
-        # El acelerometro es obligatorio (es la entrada del clasificador).
+        ts_ns = time.time_ns()
         punto = (
             Point("telemetria")
             .tag("dispositivo", d.get("dispositivo", "desconocido"))
             .field("ax", float(d["ax"]))
             .field("ay", float(d["ay"]))
             .field("az", float(d["az"]))
+            .time(ts_ns, WritePrecision.NS)
         )
-        # Campos opcionales: el dispositivo real puede no enviar pulso
-        # (pulsometro descartado) o no tener fix de GPS todavia.
+        # GPS y bpm son opcionales
         if "bpm" in d and d["bpm"] is not None:
             punto = punto.field("bpm", float(d["bpm"]))
         if "lat" in d and d["lat"] is not None:
@@ -71,12 +59,18 @@ def on_message(client, userdata, msg):
             punto = punto.tag("estado_real", d["estado_real"])
         if "tamano" in d:
             punto = punto.tag("tamano", d["tamano"])
-        if "ts" in d:
-            # usar la marca de tiempo del propio mensaje
-            t = datetime.fromtimestamp(float(d["ts"]), tz=timezone.utc)
-            punto = punto.time(t, WritePrecision.NS)
 
         write_api.write(bucket=INFLUX_BUCKET, record=punto)
+
+        try:
+            requests.post("http://localhost:8000/interno/muestra",
+                          json={"ax": float(d["ax"]),
+                                "ay": float(d["ay"]),
+                                "az": float(d["az"])},
+                          timeout=0.5)
+        except Exception:
+            pass
+
     except KeyError as e:
         print("Falta un campo en el mensaje:", e)
 
@@ -92,7 +86,6 @@ def main():
     except KeyboardInterrupt:
         print("\nParando la ingesta...")
     finally:
-        # vaciar el último lote y cerrar limpiamente
         write_api.close()
         influx.close()
         print("Datos guardados.")

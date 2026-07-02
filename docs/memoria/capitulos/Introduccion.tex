@@ -1,0 +1,64 @@
+\chapter{Introducción}
+\label{intro}
+
+\section{Motivación y contexto}
+
+El mercado de las mascotas en España ha experimentado un crecimiento sostenido en los últimos años. Según datos del sector, más de diez millones de hogares españoles tienen un perro como animal de compañía, y la preocupación por su bienestar ha aumentado en paralelo con ese crecimiento. Los dueños invierten cada vez más en alimentación, veterinaria y accesorios orientados a la salud de sus animales.
+
+Sin embargo, uno de los aspectos más difíciles de monitorizar sigue siendo la \textbf{actividad física diaria}. Los veterinarios indican que la falta de ejercicio es uno de los factores de riesgo principales en la obesidad canina, que afecta a entre el 25 y el 40\% de los perros en países desarrollados \citep{Vehkaoja2021}. El exceso de sedentarismo también se asocia a problemas de comportamiento, ansiedad y deterioro articular en razas predispuestas.
+
+El dueño medio no dispone de ningún dato objetivo sobre cuánto camina, corre o descansa su perro a lo largo del día, especialmente durante las horas en que está solo en casa. La monitorización continua y automática puede cerrar esta brecha de información.
+
+Las soluciones comerciales disponibles, como Whistle \citep{Whistle2024} o FitBark \citep{FitBark2024}, abordan este problema con dispositivos \gls{iot} de bajo consumo conectados a plataformas en la nube. Sin embargo, presentan varias limitaciones: dependen de suscripciones de pago, requieren conectividad permanente a internet, almacenan los datos del animal en servidores de terceros y no permiten al usuario acceder al modelo de clasificación subyacente ni adaptarlo.
+
+Este trabajo propone una alternativa \textbf{local-first}: un sistema completo que no depende de ningún servicio externo, donde todos los datos del perro permanecen en el dispositivo del usuario y el modelo de inteligencia artificial es entrenado y ejecutado en su propio hardware.
+
+\section{Descripción del sistema propuesto}
+
+El sistema desarrollado en este \gls{tfg} se denomina \textbf{Arnés Inteligente} y se compone de cuatro componentes principales:
+
+\begin{description}
+  \item[Nodo sensor (hardware y firmware):] Un microcontrolador ESP32 integrado en un arnés canino, equipado con un acelerómetro de tres ejes y un módulo \gls{gps}. El dispositivo captura datos a 25 Hz y los transmite en tiempo real al servidor mediante el protocolo \gls{mqtt} a través de la red WiFi local.
+
+  \item[Servidor local (pipeline de datos):] Un conjunto de servicios que se ejecutan en el ordenador del usuario: un broker MQTT (Mosquitto) que recibe los datos del arnés, una base de datos de series temporales (InfluxDB) que los almacena, y una \gls{api} REST desarrollada con FastAPI que expone los datos procesados a la aplicación móvil.
+
+  \item[Clasificador de actividad (\gls{cnn}):] Una red neuronal convolucional unidimensional con capa \gls{lstm}, entrenada sobre ventanas de 2 segundos de señal del acelerómetro, que clasifica la actividad del perro en tres categorías: \textit{descansando}, \textit{caminando} y \textit{corriendo}. El modelo se ejecuta en tiempo real en el servidor.
+
+  \item[Aplicación móvil:] Una app desarrollada en Flutter para Android que permite al usuario consultar la actividad actual del perro, ver el historial diario, visualizar la trayectoria GPS en un mapa interactivo y chatear con un asistente conversacional que responde preguntas en lenguaje natural.
+\end{description}
+
+Un aspecto diferencial del diseño es la integración de un \gls{llm} ejecutado localmente mediante Ollama. Este agente conversacional consulta la base de datos en tiempo real para contextualizar sus respuestas, sin necesidad de conexión a internet.
+
+\section{Impacto esperado y justificación}
+
+El sistema propuesto tiene aplicaciones directas en varios ámbitos:
+
+\begin{itemize}
+  \item \textbf{Salud preventiva:} permite detectar de forma temprana cambios en el patrón de actividad del perro que pueden ser síntoma de dolor, artritis, obesidad incipiente o depresión. Un veterinario puede usar el historial objetivado en lugar de confiar únicamente en la percepción subjetiva del dueño.
+  \item \textbf{Comportamiento:} los adiestradores pueden cuantificar el nivel de actividad real antes y después de un cambio de dieta, rutina o medicación.
+  \item \textbf{Investigación:} el sistema puede usarse en estudios etológicos o de bienestar animal para recopilar datos de comportamiento de forma no invasiva y continua.
+  \item \textbf{Educación técnica:} el proyecto integra disciplinas de sistemas embebidos, telecomunicaciones, aprendizaje automático, bases de datos y desarrollo de aplicaciones, constituyendo un caso de uso didáctico completo del stack tecnológico de un sistema IoT moderno.
+\end{itemize}
+
+A diferencia de otros proyectos de monitorización animal que se centran en un único componente (hardware, modelo o app), este trabajo aborda el problema de extremo a extremo, desde la electrónica hasta la interfaz de usuario, lo que lo convierte en un sistema completo y desplegable.
+
+\section{Contexto académico}
+
+Este proyecto se enmarca en el \gls{tfg} del Grado en Ingeniería Informática (itinerario de Computación) de la \gls{eps} de la \gls{ua}. Su carácter es eminentemente práctico y aborda el problema de extremo a extremo, desde la electrónica hasta la interfaz de usuario, lo que permite validar la integración de todos los componentes en un sistema real desplegable.
+
+El desarrollo ha seguido una estrategia iterativa e incremental, comenzando por la validación del hardware, continuando con la construcción del pipeline de datos y el entrenamiento del modelo, y finalizando con el desarrollo de la aplicación y el agente conversacional.
+
+\section{Estructura de la memoria}
+
+La memoria se organiza en los siguientes capítulos:
+
+\begin{itemize}
+  \item \textbf{Capítulo 2 — Marco Teórico:} revisión del estado del arte en \gls{iot} para mascotas, reconocimiento de actividad, redes neuronales para series temporales, protocolos de comunicación y modelos de lenguaje locales.
+  \item \textbf{Capítulo 3 — Objetivos:} formulación del objetivo general y los objetivos específicos del proyecto.
+  \item \textbf{Capítulo 4 — Metodología:} descripción del enfoque de desarrollo adoptado, la arquitectura del sistema y las herramientas seleccionadas.
+  \item \textbf{Capítulo 5 — Desarrollo:} descripción detallada de cada componente del sistema: hardware, firmware, servidor, modelo \gls{ml}, agente conversacional y aplicación móvil.
+  \item \textbf{Capítulo 6 — Resultados:} métricas de evaluación del clasificador, validación del sistema completo y análisis de las limitaciones encontradas.
+  \item \textbf{Capítulo 7 — Conclusiones:} resumen de los logros obtenidos y propuestas de trabajo futuro.
+\end{itemize}
+
+Los anexos incluyen el esquema de conexiones del hardware, el manual de instalación del sistema, el resumen del código fuente más relevante y el manual de usuario de la aplicación móvil.

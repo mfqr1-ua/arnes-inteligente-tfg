@@ -1,0 +1,84 @@
+% !TeX program = xelatex
+% !TeX TXS-program:compile = txs:///xelatex/[--shell-escape]
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Plantilla TFG/TFM
+% Escuela Politécnica Superior de la Universidad de Alicante
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\def\OptimizaTikZ{1}
+\input{include/configuracioninicial}
+
+\if\OptimizaTikZ 1
+\tikzexternalize[prefix=archivos/figuras-procesadas/]
+\fi
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% INFORMACIÓN DEL TFG
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newcommand{\titulo}{Arnés Inteligente para Seguimiento de Salud y Actividad Canina}
+\newcommand{\subtitulo}{Sistema IoT con clasificación de actividad mediante aprendizaje profundo y asistente conversacional local}
+% Datos del autor
+\newcommand{\miNombre}{Miguel Francisco Quereda Rodríguez (alumno)}
+\newcommand{\miEmail}{miguelquereda03@gmail.com}
+% Datos del tutor/es
+\newcommand{\miTutor}{Francisco Antonio Pujol López (tutor)}
+\newcommand{\departamentoTutor}{Tecnología Informática y Computación}
+% Datos de la facultad y universidad
+\newcommand{\miFacultad}{Escuela Politécnica Superior}
+\newcommand{\miFacultadCorto}{EPS UA}
+\newcommand{\miUniversidad}{\protect{Universidad de Alicante}}
+\newcommand{\miUbicacion}{Alicante}
+
+%!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!%%%
+\def\IDtitulo{4} % Ingeniería Informática
+%!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!%%%
+
+\input{include/configuraciontitulacion}
+
+\hypersetup{
+pdfauthor = {\miNombre~(\miEmail)},
+pdftitle = {\titulo},
+}
+
+\makeglossaries
+\input{anexos/acronimos.tex}
+
+%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{document}
+
+\frontmatter
+
+\input{include/portada/portada_color}
+\input{include/portada/portada_bn}
+
+\input{capitulos/preliminaresconagradecimientos}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\lstlistoflistings
+
+\mainmatter
+
+\input{capitulos/Introduccion}
+\input{capitulos/marcoteorico}
+\input{capitulos/objetivos}
+\input{capitulos/metodologia}
+\input{capitulos/desarrollo}
+\input{capitulos/resultados}
+\input{capitulos/conclusiones}
+
+\nocite{*}
+\bibliography{bibliografia/bibliografia}
+\bibliographystyle{apacite}
+
+\printglossary[style=modsuper,type=\acronymtype,title={Lista de Acrónimos y Abreviaturas}]
+\glsaddallunused
+
+\appendix
+\input{anexos/anexo_I}
+\input{anexos/anexo_2}
+\input{anexos/anexo_3}
+\input{anexos/anexo_4}
+
+\end{document}

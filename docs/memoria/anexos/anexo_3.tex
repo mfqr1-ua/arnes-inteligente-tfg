@@ -1,0 +1,123 @@
+\chapter{Resumen del código fuente}
+\label{anexo:codigo}
+
+Este anexo presenta los fragmentos más representativos de cada módulo del sistema. El código fuente completo se encuentra en el repositorio del proyecto.
+
+\section{Estructura del repositorio}
+
+\begin{lstlisting}[style=C, caption={Estructura de directorios del proyecto}, label=lst:estructura]
+tfg_arnesInteligente/
+  firmware/
+    paso7_wifi+mqtt/
+      paso7_wifi+mqtt.ino   (Firmware ESP32 - Arduino)
+  servidor/
+    docker-compose.yml      (Mosquitto + InfluxDB)
+    ingesta.py              (Consumidor MQTT - InfluxDB)
+    api.py                  (API REST - FastAPI)
+    inferencia.py           (Carga del modelo y prediccion)
+    agente.py               (Agente conversacional - Ollama)
+    requirements.txt
+  analisis/
+    entrenar_clasificador.ipynb  (Notebook de entrenamiento)
+    modelo_actividad.keras       (Modelo entrenado)
+    preprocesado.joblib          (Media, std y clases)
+  app/
+    lib/
+      main.dart             (Punto de entrada Flutter)
+      screens/              (Pantallas de la app)
+      services/             (Logica de acceso a la API)
+      models/               (Modelos de datos)
+      widgets/              (Widgets reutilizables)
+\end{lstlisting}
+
+\section{Docker Compose}
+
+\begin{lstlisting}[style=C, caption={Fichero docker-compose.yml del servidor}, label=lst:docker_compose]
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
+    volumes:
+      - ./mosquitto:/mosquitto/config
+      - mosquitto_data:/mosquitto/data
+
+  influxdb:
+    image: influxdb:2.7
+    ports: ["8086:8086"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE:     setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: password123
+      DOCKER_INFLUXDB_INIT_ORG:      arnes
+      DOCKER_INFLUXDB_INIT_BUCKET:   telemetria
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: token-dev-arnes-0001
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+
+volumes:
+  mosquitto_data:
+  influxdb_data:
+\end{lstlisting}
+
+\section{Consulta Flux para el historial de actividad}
+
+El siguiente fragmento muestra cómo se consulta el resumen de actividad de las últimas 24 horas en InfluxDB usando el lenguaje Flux:
+
+\begin{lstlisting}[style=Python, caption={Consulta Flux para el resumen de actividad diaria}, label=lst:flux]
+from(bucket: "telemetria")
+  |> range(start: -24h)
+  |> filter(fn: (r) =>
+       r._measurement == "predicciones" and
+       r._field == "estado")
+  |> aggregateWindow(every: 1m, fn: last, createEmpty: false)
+  |> group(columns: ["_value"])
+  |> count()
+\end{lstlisting}
+
+\section{Configuración del entrenamiento del modelo}
+
+\begin{lstlisting}[style=Python, caption={Hiperparámetros del entrenamiento}, label=lst:hiperparams]
+VENTANA   = 50           # muestras (2 s × 25 Hz)
+CANALES   = ["ax", "ay", "az", "mag"]  # 4 canales de entrada
+TEST_SIZE = 0.25         # 25% para test, estratificado
+
+model.compile(
+    optimizer=tf.keras.optimizers.Adam(learning_rate=1e-3),
+    loss="sparse_categorical_crossentropy",
+    metrics=["accuracy"],
+)
+
+callbacks = [
+    tf.keras.callbacks.EarlyStopping(
+        patience=10, restore_best_weights=True),
+    tf.keras.callbacks.ReduceLROnPlateau(
+        factor=0.5, patience=5, min_lr=1e-5),
+]
+
+history = model.fit(
+    X_train, y_train,
+    validation_data=(X_test, y_test),
+    epochs=100,
+    batch_size=64,
+    callbacks=callbacks,
+)
+\end{lstlisting}
+
+\section{Endpoint de chat en la API}
+
+\begin{lstlisting}[style=Python, caption={Endpoint POST /chat de la API REST}, label=lst:endpoint_chat]
+class ChatRequest(BaseModel):
+    mensaje: str
+    dispositivo: Optional[str] = None
+
+@app.post("/chat")
+def chat(req: ChatRequest):
+    if not agente.esta_disponible():
+        raise HTTPException(
+            status_code=503,
+            detail="Ollama no está disponible. "
+                   "Ejecuta: ollama serve && ollama pull llama3.2:3b"
+        )
+    respuesta = agente.responder(req.mensaje, req.dispositivo)
+    return {"respuesta": respuesta}
+\end{lstlisting}

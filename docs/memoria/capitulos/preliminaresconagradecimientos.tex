@@ -1,0 +1,60 @@
+%% ─── RESUMEN EN ESPAÑOL ──────────────────────────────────────────────────────
+\chapter*{Resumen}
+\thispagestyle{empty}
+\addcontentsline{toc}{chapter}{Resumen}
+
+Este Trabajo Final de Grado presenta el diseño e implementación de un sistema \gls{iot} para la monitorización automática y continua de la actividad física de perros domésticos. El sistema integra un nodo sensor basado en ESP32 con acelerómetro triaxial y módulo GPS, un servidor local con broker MQTT, base de datos de series temporales (InfluxDB) y API REST (FastAPI), un clasificador de aprendizaje profundo CNN-LSTM, un agente conversacional local basado en Ollama y una aplicación móvil desarrollada en Flutter.
+
+El clasificador de actividad alcanza un F1-score macro de 0.901 y una exactitud de 0.918 sobre un conjunto de prueba con tres clases (descansando, caminando, corriendo), superando en 6.6 puntos a un clasificador Random Forest de referencia. El sistema opera completamente en local sin dependencias de servicios en la nube, garantizando la privacidad del usuario.
+
+La aplicación móvil ofrece visualización de actividad en tiempo real, trayectoria GPS, historial diario y un asistente conversacional capaz de responder preguntas en lenguaje natural con datos reales de la base de datos. El sistema ha sido validado con un perro real durante sesiones mixtas de actividad.
+
+\textbf{Palabras clave:} IoT canino, reconocimiento de actividad, CNN-LSTM, aprendizaje profundo, MQTT, InfluxDB, Flutter, agente conversacional, Ollama, local-first.
+
+\cleardoublepage
+
+%% ─── ABSTRACT EN INGLÉS ──────────────────────────────────────────────────────
+\chapter*{Abstract}
+\thispagestyle{empty}
+\addcontentsline{toc}{chapter}{Abstract}
+
+This Bachelor's Thesis presents the design and implementation of an IoT system for the automatic and continuous monitoring of the physical activity of domestic dogs. The system consists of an ESP32-based wearable sensor equipped with a 3-axis accelerometer (MPU6500) and a GPS module (NEO-6M), a local server stack comprising an MQTT broker (Mosquitto), a time-series database (InfluxDB) and a REST API (FastAPI), a CNN-LSTM deep learning activity classifier, a local conversational agent powered by Ollama/LLaMA 3.2, and a Flutter mobile application.
+
+The activity classifier achieves a macro F1-score of 0.901 and an accuracy of 0.918 on a held-out test set covering three classes: resting, walking and running. This represents a statistically significant improvement over a Random Forest baseline (F1 = 0.835, +6.6 points). The entire system operates locally on the owner's hardware, with no cloud dependency, keeping all pet data fully under the user's control.
+
+The mobile application provides real-time activity feedback, GPS-based trajectory tracking on an OpenStreetMap layer, a daily activity history chart and a conversational interface that queries InfluxDB in real time to produce contextually grounded natural-language answers. The system was validated with a real dog during 15-minute mixed-activity sessions, demonstrating consistent activity recognition and coherent responses from the conversational agent.
+
+\textbf{Keywords:} canine IoT, activity recognition, CNN-LSTM, deep learning, MQTT, InfluxDB, Flutter, conversational agent, Ollama, local-first computing.
+
+\cleardoublepage
+
+\chapter*{Agradecimientos}
+\thispagestyle{empty}
+\vspace{1cm}
+
+A mi tutor, por la orientación y el tiempo dedicado a guiar este proyecto desde su concepción hasta su entrega.
+
+A mi familia, por el apoyo incondicional durante todos estos años de carrera. Por estar ahí en los momentos difíciles y por celebrar los buenos, aunque no siempre pudieran ayudar con los aspectos técnicos, su apoyo incondicional y su confianza han sido igual de importantes.
+
+A mis amigos, por las risas, los descansos necesarios y la energía que solo ellos saben dar. Sin esos momentos, la motivación para llegar hasta aquí habría sido mucho más difícil de mantener.
+
+Y por supuesto, a los perros que prestaron sus movimientos para el entrenamiento del modelo. Sin su inconsciente colaboración, no habría datos ni resultados que presentar.
+
+\cleardoublepage
+
+\chapter*{}
+\setlength{\leftmargin}{0.5\textwidth}
+\setlength{\parsep}{0cm}
+\addtolength{\topsep}{0.5cm}
+\begin{flushright}
+\small\em{
+Cualquier tecnología suficientemente avanzada\\
+es indistinguible de la magia.
+}
+\end{flushright}
+\begin{flushright}
+\small{
+Arthur C. Clarke.
+}
+\end{flushright}
+\cleardoublepage

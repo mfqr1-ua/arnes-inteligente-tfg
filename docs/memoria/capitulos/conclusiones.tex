@@ -1,0 +1,69 @@
+\chapter{Conclusiones}
+\label{conclusiones}
+
+\section{Conclusiones}
+
+Este \gls{tfg} ha resultado en el diseño e implementación de un sistema completo para la monitorización automática de la actividad física canina, integrando hardware embebido, aprendizaje profundo, bases de datos de series temporales y una aplicación móvil con asistente conversacional local. Las principales conclusiones del trabajo son las siguientes:
+
+\textbf{1. El sistema propuesto es técnicamente viable y funcional.} Se ha demostrado que es posible construir un sistema \gls{iot} de monitorización canina de extremo a extremo con componentes de bajo coste (ESP32 $\sim$5 €, MPU6500 $\sim$3 €, GPS $\sim$8 €), sin depender de ningún servicio en la nube y con todos los datos del animal almacenados localmente.
+
+\textbf{2. El clasificador CNN-LSTM supera significativamente a la línea base.} El modelo propuesto alcanza un F1-score macro de 0.901 frente a 0.835 del Random Forest de referencia (+6.6 puntos), con un accuracy de 0.918. La arquitectura híbrida convolución-LSTM captura patrones temporales que métodos clásicos basados en características estáticas no pueden modelar.
+
+\textbf{3. El canal de magnitud es un aporte clave.} La inclusión de la norma del vector de aceleración como cuarto canal mejora el F1 en 2.9 puntos respecto al modelo entrenado sólo con los tres ejes, especialmente en la discriminación de la clase \textit{caminando}. Es una transformación de coste nulo (no requiere datos adicionales) con retorno elevado.
+
+\textbf{4. El enfoque local-first es viable en hardware de consumidor.} El servidor completo, incluyendo el modelo TensorFlow en memoria, el broker MQTT y la base de datos InfluxDB, funciona de forma estable en un ordenador de sobremesa con 8 GB de RAM, con una latencia de inferencia inferior a 100 ms y una latencia end-to-end de 2 segundos en régimen estacionario.
+
+\textbf{5. La integración del LLM enriquece la experiencia del usuario.} El agente conversacional basado en Ollama con acceso a los datos de InfluxDB en tiempo real permite responder preguntas en lenguaje natural con información actual y relevante del perro, sin requerir conexión a internet ni cuentas en servicios externos.
+
+\textbf{6. El desarrollo iterativo ha permitido gestionar la complejidad.} La división del proyecto en fases incrementales (hardware $\to$ pipeline $\to$ ML $\to$ API $\to$ app) ha facilitado la validación progresiva del sistema, detectando problemas en cada etapa antes de construir sobre ellos.
+
+\section{Reflexión sobre el proceso de desarrollo}
+
+Este proyecto ha supuesto un reto tanto técnico como de gestión personal. La naturaleza multidisciplinar del trabajo —que combina electrónica, firmware, aprendizaje automático, bases de datos y desarrollo móvil— exigió aprender y aplicar tecnologías muy heterogéneas en un tiempo limitado.
+
+Entre las dificultades más destacadas se encuentran:
+
+\begin{itemize}
+  \item \textbf{Sincronización de reloj en el firmware:} el ESP32 no tiene reloj en tiempo real (RTC) integrado con batería de respaldo, lo que complicó el etiquetado preciso de los datos durante la recopilación. Se resolvió añadiendo la marca temporal en el servidor al recibir cada mensaje MQTT.
+  \item \textbf{Desequilibrio de clases:} la clase \textit{corriendo} representa menos del 6\% del dataset, ya que los perros corren mucho menos de lo que descansan. El data augmentation fue imprescindible para conseguir un rendimiento aceptable en esta clase.
+  \item \textbf{Latencia del LLM en CPU:} el modelo llama3.2:3b tarda entre 3 y 8 segundos en generar una respuesta en un ordenador de sobremesa sin GPU. Para una aplicación conversacional esto es aceptable, pero sería un cuello de botella en dispositivos de gama baja.
+  \item \textbf{Integración del GPS con el firmware:} el módulo NEO-6M tarda varios minutos en adquirir la señal GPS en frío (\textit{cold start}), lo que complica las pruebas en interior. Se añadió lógica en el firmware para enviar coordenadas GPS opcionales y continuar enviando acelerómetro aunque el GPS no haya fijado posición.
+\end{itemize}
+
+Las principales decisiones técnicas que, con perspectiva, se mantendrían igual son: la elección de ESP32 (versatilidad y precio), InfluxDB (eficiencia en series temporales), FastAPI (rapidez de desarrollo) y Flutter (resultados nativos con un único código base). La decisión más discutible es el uso de WiFi exclusivamente, que limita el uso del sistema fuera de casa.
+
+\section{Trabajo futuro}
+
+Los resultados obtenidos abren varias líneas de trabajo futuro:
+
+\subsection{Ampliación del clasificador}
+
+\begin{itemize}
+  \item \textbf{Más clases de actividad:} incorporar comportamientos adicionales como rascarse, agitar el cuerpo, saltar o nadar. Requeriría recopilar datos etiquetados específicos para cada comportamiento.
+  \item \textbf{Mayor diversidad de razas:} ampliar el conjunto de entrenamiento con perros de razas y tamaños más variados para mejorar la generalización del modelo.
+  \item \textbf{Personalización por perro:} implementar un mecanismo de adaptación del modelo a un perro concreto mediante pocas muestras de ajuste fino (\textit{few-shot learning}).
+\end{itemize}
+
+\subsection{Mejoras en el hardware}
+
+\begin{itemize}
+  \item \textbf{Optimización de bajo consumo:} implementar modos de suspensión profunda (deep sleep) y reducción de la frecuencia de muestreo durante la actividad \textit{descansando}, lo que podría aumentar la autonomía de la batería a más de 24 horas.
+  \item \textbf{Conectividad 4G/LTE:} sustituir el WiFi por un módulo LTE-M o NB-IoT para permitir la telemetría fuera de casa, que es cuando el perro realiza más actividad.
+  \item \textbf{Integración en arnés comercial:} sustituir la carcasa PLA actual por materiales más resistentes (PETG o TPU) y cosida directamente a la cinta de un arnés comercial, para una integración más robusta y cómoda en uso prolongado.
+\end{itemize}
+
+\subsection{Mejoras en el software}
+
+\begin{itemize}
+  \item \textbf{Versión iOS de la aplicación:} Flutter facilita la compilación para iOS sin reescribir el código; sería necesario adaptar la configuración de red y superar el proceso de firma de apps.
+  \item \textbf{Notificaciones push:} alertar al usuario cuando el perro lleva más de N horas sin actividad o sale de una zona geográfica predefinida (geofencing).
+  \item \textbf{Ajuste fino del LLM:} entrenar el modelo de lenguaje con datos específicos del dominio (preguntas veterinarias, comportamiento canino) para mejorar la calidad de las respuestas.
+  \item \textbf{Panel web de administración:} una interfaz web para gestionar múltiples perros, exportar datos históricos y configurar alertas.
+\end{itemize}
+
+\subsection{Evaluación clínica}
+
+\begin{itemize}
+  \item \textbf{Validación con veterinarios:} colaborar con profesionales veterinarios para validar la utilidad clínica de los datos de actividad en el seguimiento de patologías crónicas (obesidad, displasia de cadera, artritis).
+  \item \textbf{Estudio longitudinal:} monitorizar un grupo de perros durante varios meses para analizar la evolución de su actividad y correlacionarla con indicadores de salud.
+\end{itemize}

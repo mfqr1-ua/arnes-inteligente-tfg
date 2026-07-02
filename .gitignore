@@ -32,6 +32,27 @@ build/
 # --- InfluxDB / volúmenes locales ---
 influx-data/
 
+# --- LaTeX (auxiliares generados en compilación) ---
+*.aux
+*.log
+*.bbl
+*.blg
+*.toc
+*.lof
+*.lot
+*.glg
+*.glo
+*.gls
+*.acn
+*.acr
+*.alg
+*.ist
+*.lol
+*.auxlock
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
 # --- Editores e IDE ---
 .vscode/
 .idea/

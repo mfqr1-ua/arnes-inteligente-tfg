@@ -1,0 +1,124 @@
+\chapter{Manual de instalación del servidor}
+\label{anexo:instalacion}
+
+Este anexo describe el proceso de instalación y puesta en marcha del servidor del sistema Arnés Inteligente en un ordenador con Ubuntu 22.04 o 24.04.
+
+\section{Requisitos previos}
+
+\begin{itemize}
+  \item Ubuntu 22.04 LTS o superior (o equivalente Debian/Raspbian).
+  \item Python 3.10 o superior.
+  \item Docker Engine y Docker Compose v2.
+  \item Al menos 4 GB de RAM disponible (8 GB recomendado si se usa Ollama).
+  \item Conexión a internet para la descarga de imágenes Docker y el modelo Ollama (sólo en la instalación inicial).
+\end{itemize}
+
+\section{Instalación de Docker}
+
+\begin{lstlisting}[style=C, caption={Instalación de Docker en Ubuntu}, label=lst:docker_install]
+# Eliminar versiones antiguas
+sudo apt-get remove docker docker-engine docker.io containerd runc
+
+# Instalar dependencias
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl gnupg
+
+# Añadir repositorio oficial
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | \
+  sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) \
+  signed-by=/etc/apt/keyrings/docker.gpg] \
+  https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+# Instalar Docker
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io \
+  docker-buildx-plugin docker-compose-plugin
+
+# Añadir el usuario actual al grupo docker (evitar sudo)
+sudo usermod -aG docker $USER
+newgrp docker
+\end{lstlisting}
+
+\section{Clonación del repositorio y entorno Python}
+
+\begin{lstlisting}[style=C, caption={Preparación del entorno Python}, label=lst:venv]
+cd ~/tfg_arnesInteligente/servidor
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+\end{lstlisting}
+
+\section{Arranque de los servicios}
+
+\begin{lstlisting}[style=C, caption={Arranque completo del servidor}, label=lst:arranque]
+# 1. Levantar Mosquitto e InfluxDB
+cd ~/tfg_arnesInteligente/servidor
+docker compose up -d
+
+# 2. Esperar unos segundos a que InfluxDB esté listo
+sleep 5
+
+# 3. Activar el entorno Python
+source venv/bin/activate
+
+# 4. Iniciar la ingesta MQTT (en segundo plano)
+python ingesta.py &
+
+# 5. Iniciar la API REST
+uvicorn api:app --host 0.0.0.0 --port 8000
+\end{lstlisting}
+
+La API queda disponible en \texttt{http://\textit{IP\_del\_servidor}:8000}. La documentación interactiva (Swagger UI) está en \texttt{http://\textit{IP\_del\_servidor}:8000/docs}.
+
+\section{Instalación de Ollama (opcional)}
+
+Para habilitar el agente conversacional, se debe instalar Ollama y descargar el modelo:
+
+\begin{lstlisting}[style=C, caption={Instalación de Ollama y descarga del modelo}, label=lst:ollama]
+# Instalar Ollama
+curl -fsSL https://ollama.com/install.sh | sh
+
+# Descargar el modelo (requiere ~2 GB de espacio en disco)
+ollama pull llama3.2:3b
+
+# Verificar que el servicio está corriendo
+curl http://localhost:11434/api/tags
+\end{lstlisting}
+
+\section{Verificación de la instalación}
+
+Para comprobar que todos los servicios están operativos:
+
+\begin{lstlisting}[style=C, caption={Verificación de los servicios}, label=lst:verificacion]
+# Comprobar Docker
+docker ps
+
+# Comprobar la API
+curl http://localhost:8000/actividad
+
+# Comprobar Ollama (si está instalado)
+curl http://localhost:8000/estado_ollama
+\end{lstlisting}
+
+La respuesta de \texttt{/actividad} debe devolver un JSON con \texttt{"estado": "desconocido"} si no hay datos aún (el buffer de inferencia está vacío).
+
+\section{Solución de problemas comunes}
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{|p{0.35\textwidth}|p{0.55\textwidth}|}
+    \hline
+    \textbf{Síntoma} & \textbf{Solución} \\ \hline
+    \texttt{Address already in use} al arrancar uvicorn & Ejecutar \texttt{pkill -f "uvicorn api:app"} antes de reiniciar. \\ \hline
+    La app muestra ``Sin conexión'' & Verificar que el servidor está corriendo y que el móvil está en la misma red WiFi. Comprobar la IP en la configuración de la app. \\ \hline
+    El broker MQTT no recibe mensajes & Comprobar que el ESP32 usa la IP correcta del servidor. Verificar con \texttt{docker logs servidor-mosquitto-1}. \\ \hline
+    InfluxDB devuelve 401 Unauthorized & El token en \texttt{ingesta.py} y \texttt{api.py} debe coincidir con el configurado en \texttt{docker-compose.yml}. \\ \hline
+    Ollama tarda más de 30 segundos & Normal en CPU lenta. Aumentar \texttt{TIMEOUT\_S} en \texttt{agente.py} si se producen timeouts. \\ \hline
+  \end{tabular}
+  \caption{Problemas comunes y sus soluciones.}
+  \label{tab:troubleshooting}
+\end{table}

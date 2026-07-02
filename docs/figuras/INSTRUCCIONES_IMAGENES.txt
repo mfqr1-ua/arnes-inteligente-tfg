@@ -1,0 +1,16 @@
+Guarda aquí las imágenes con EXACTAMENTE estos nombres (reemplaza los archivos grises que hay):
+
+  curvas_entrenamiento.png   ← gráfico pérdida/precisión por época (del notebook)
+  prototipo_breadboard.png   ← foto ESP32 en protoboard (cualquiera de las 2)
+  caja_3d_cerrada.png        ← foto de las 2 cajas negras cerradas sobre la mesa
+  caja_3d_interior.png       ← foto con la caja abierta mostrando la electrónica
+  app_inicio.png             ← captura app "Descansando" 89%
+  app_mapa.png               ← captura app mapa de Elche
+  app_chat.png               ← captura app chat con el asistente
+  app_ajustes.png            ← captura app Ajustes con todos los indicadores verdes
+  influxdb_explorer.png      ← captura de la pantalla de InfluxDB Data Explorer
+
+Después de copiarlas aquí, ejecuta en el terminal:
+  cd ~/Escritorio/tfg_arnesInteligente
+  docker run --rm -v $(pwd):/workdir -w /workdir/docs/memoria texlive/texlive:latest bash -c "xelatex -interaction=nonstopmode TFG-TFM_EPS_UA.tex && bibtex TFG-TFM_EPS_UA && makeglossaries TFG-TFM_EPS_UA && xelatex -interaction=nonstopmode TFG-TFM_EPS_UA.tex && xelatex -interaction=nonstopmode TFG-TFM_EPS_UA.tex"
+  cp docs/memoria/TFG-TFM_EPS_UA.pdf ~/Escritorio/memoria_TFG_preview.pdf

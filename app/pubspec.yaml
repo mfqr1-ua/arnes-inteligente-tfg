@@ -1,0 +1,39 @@
+name: arnes_app
+description: "Arnés Inteligente — app de seguimiento de salud y actividad canina"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # HTTP y almacenamiento
+  http: ^1.2.0
+  shared_preferences: ^2.2.3
+
+  # Gráficos
+  fl_chart: ^0.68.0
+
+  # Mapa (OpenStreetMap, sin API key)
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+
+  # State management
+  provider: ^6.1.2
+
+  # Formateo de fechas
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true

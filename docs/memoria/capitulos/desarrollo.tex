@@ -1,0 +1,455 @@
+\chapter{Desarrollo}
+\label{desarrollo}
+
+\section{Hardware: diseño del nodo sensor}
+
+\subsection{Selección y conexión de componentes}
+
+El nodo sensor es el elemento físico del sistema. Se compone de un ESP32 como unidad de procesamiento central, un módulo MPU6500 para la medición de aceleración, un módulo GPS NEO-6M y un módulo de carga TP4056 para alimentación desde batería LiPo.
+
+El esquema de conexiones se detalla en el Anexo I (figura \ref{fig:esquema_conexiones}). En resumen:
+
+\begin{itemize}
+  \item El MPU6500 se conecta al bus \gls{i2c} del ESP32: SDA en GPIO21, SCL en GPIO22, con dirección \texttt{0x68}.
+  \item El GPS NEO-6M se comunica por \gls{uart}: RX del GPS a GPIO26, TX del GPS a GPIO27, a 9600 baudios.
+  \item La alimentación se proporciona desde una batería LiPo de 3.7 V a través del módulo TP4056, que gestiona la carga y protección de la célula.
+\end{itemize}
+
+El esquema de conexiones muestra también el módulo MAX30102 (pulsómetro, dirección \texttt{0x57}), que fue contemplado en el diseño inicial para medir la frecuencia cardíaca del perro. Este sensor fue descartado del prototipo final: la señal PPG en animales con pelo denso es muy susceptible al movimiento y al artefacto óptico, produciendo lecturas no fiables durante la actividad física. El sistema trabaja, por tanto, exclusivamente con los canales de acelerómetro y GPS.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\textwidth]{../figuras/esquema_definitivo.png}
+  \caption{Esquema de conexiones definitivo del nodo sensor.}
+  \label{fig:esquema_definitivo}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{../figuras/esquema_conexiones.png}
+  \caption{Diagrama de conexiones del prototipo (Fritzing).}
+  \label{fig:esquema_conexiones}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{../figuras/prototipo_breadboard.png}
+  \caption{Prototipo del nodo sensor montado sobre placa de prototipado.}
+  \label{fig:prototipo_hw}
+\end{figure}
+
+\subsection{Carcasa impresa en 3D}
+
+Para las pruebas físicas con perros reales, los componentes electrónicos se integraron en una carcasa diseñada e impresa en \gls{3d} con filamento PLA. La carcasa se diseñó a medida para alojar el ESP32, el módulo de carga TP4056, la batería LiPo y el MPU6500, con ranuras para los cables del GPS. La tapa superior presenta orificios para los tornillos de fijación y una apertura lateral para el conector USB de carga.
+
+Esta integración mecánica soluciona dos problemas del prototipo en protoboard: la fragilidad de las conexiones por jumpers y el riesgo de desconexión durante el movimiento del animal.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{../figuras/caja_3d_cerrada.png}
+  \caption{Carcasa 3D impresa: vista exterior cerrada. Se aprecia la apertura para el conector USB de carga (derecha).}
+  \label{fig:caja_cerrada}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{../figuras/caja_3d_interior.png}
+  \caption{Interior de la carcasa con la electrónica integrada: batería LiPo, ESP32, TP4056 y MPU6500.}
+  \label{fig:caja_interior}
+\end{figure}
+
+\subsection{Configuración del acelerómetro}
+
+El MPU6500 se inicializa mediante la librería FastIMU con un rango de $\pm$8g, suficiente para capturar tanto la gravedad estática (descansando) como las aceleraciones dinámicas de un perro corriendo. La frecuencia de muestreo objetivo es 25 Hz, implementada mediante una comprobación de tiempo transcurrido en el bucle principal:
+
+\begin{lstlisting}[style=C, caption={Lógica de muestreo a 25 Hz en el firmware}, label=lst:muestreo]
+const unsigned long PERIODO_MS = 40;   // 1000ms / 25Hz = 40ms
+unsigned long ultimoMuestreo = 0;
+
+void loop() {
+  unsigned long ahora = millis();
+  if (ahora - ultimoMuestreo >= PERIODO_MS) {
+    ultimoMuestreo = ahora;
+    IMU.update();
+    IMU.getAccel(&accel);
+    ax = accel.accelX;
+    ay = accel.accelY;
+    az = accel.accelZ;
+    // publicar por MQTT...
+  }
+}
+\end{lstlisting}
+
+\section{Firmware: comunicación WiFi y MQTT}
+
+\subsection{Estructura del firmware}
+
+El firmware (fichero \texttt{paso7\_wifi+mqtt.ino}) implementa las siguientes funciones principales:
+
+\begin{itemize}
+  \item \textbf{conectarWiFi():} Establece conexión con la red WiFi local. Si el ESP32 no consigue conectarse en 10 intentos, reinicia el microcontrolador.
+  \item \textbf{conectarMQTT():} Configura la conexión con el broker Mosquitto e intenta conectarse. En caso de fallo, reintenta con espera exponencial.
+  \item \textbf{loop():} Comprueba la conectividad MQTT, lee el acelerómetro a 25 Hz, actualiza la posición GPS y publica mensajes JSON en el tópico \texttt{arnes/telemetria}.
+\end{itemize}
+
+\subsection{Formato del mensaje MQTT}
+
+Cada mensaje publicado es un objeto JSON con los campos de telemetría del instante actual:
+
+\begin{lstlisting}[style=Python, caption={Ejemplo de mensaje JSON publicado por el ESP32}, label=lst:mqtt_msg]
+{
+  "ts":          1735000000.040,
+  "dispositivo": "perro-1",
+  "ax": -0.023,  "ay": 0.105,  "az": 0.987,
+  "lat": 38.3852, "lon": -0.5110,
+  "estado_real": "desconocido"
+}
+\end{lstlisting}
+
+El campo \texttt{ts} es el timestamp Unix en segundos con milisegundos, obtenido desde el servidor NTP al arrancar. El campo \texttt{estado\_real} se usa durante la recopilación de datos etiquetados y contiene la actividad verdadera del perro (configurada manualmente en el firmware antes de cada sesión de grabación).
+
+\subsection{Watchdog y robustez}
+
+El firmware incorpora el watchdog del ESP32 con un tiempo de espera de 20 segundos. Si el bucle principal se bloquea (por ejemplo, por una pérdida de conexión no recuperada), el sistema se reinicia automáticamente. Esto garantiza que el dispositivo permanezca operativo sin necesidad de intervención manual.
+
+\section{Servidor: pipeline de datos}
+
+\subsection{Infraestructura Docker}
+
+Los servicios de soporte del servidor (Mosquitto e InfluxDB) se despliegan mediante Docker Compose, lo que garantiza aislamiento, reproducibilidad y arranque en un único comando:
+
+\begin{lstlisting}[style=C, caption={Arranque de la infraestructura del servidor}, label=lst:docker]
+docker compose up -d   # arranca Mosquitto e InfluxDB en segundo plano
+python ingesta.py &    # inicia el consumidor MQTT
+uvicorn api:app --host 0.0.0.0 --port 8000
+\end{lstlisting}
+
+\subsection{Ingesta de datos (ingesta.py)}
+
+El script \texttt{ingesta.py} actúa como consumidor MQTT. Se suscribe al tópico \texttt{arnes/telemetria}, parsea cada mensaje JSON y escribe los datos en InfluxDB como puntos de la medida \texttt{telemetria}:
+
+\begin{lstlisting}[style=Python, caption={Escritura de un punto en InfluxDB}, label=lst:influx_write]
+point = (
+    Point("telemetria")
+    .tag("dispositivo", d["dispositivo"])
+    .field("ax", float(d["ax"]))
+    .field("ay", float(d["ay"]))
+    .field("az", float(d["az"]))
+    .field("lat", float(d["lat"]))
+    .field("lon", float(d["lon"]))
+    .time(ts_ns, WritePrecision.NANOSECONDS)
+)
+write_api.write(bucket=INFLUX_BUCKET, org=INFLUX_ORG, record=point)
+\end{lstlisting}
+
+El timestamp se usa en nanosegundos para garantizar la unicidad de los puntos a 25 Hz, evitando la deduplicación por defecto de InfluxDB.
+
+Los datos almacenados son accesibles en tiempo real desde la interfaz web de InfluxDB (Data Explorer), lo que permite explorar las series de aceleración, posición GPS y predicciones de todos los dispositivos registrados:
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figuras/influxdb_explorer.png}
+  \caption{InfluxDB Data Explorer mostrando los datos de los cuatro dispositivos (perro-1 a perro-4), campos ax, ay, az, lat, lon y las medidas de predicciones y telemetría.}
+  \label{fig:influxdb}
+\end{figure}
+
+\subsection{API REST (api.py)}
+
+La API REST, implementada con FastAPI, expone los siguientes endpoints principales:
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{|l|l|p{0.45\textwidth}|}
+    \hline
+    \textbf{Método} & \textbf{Endpoint} & \textbf{Descripción} \\ \hline
+    POST & \texttt{/datos} & Recibe un punto del arnés y actualiza el buffer de inferencia. \\ \hline
+    GET & \texttt{/actividad} & Devuelve la actividad actual predicha y su confianza. \\ \hline
+    GET & \texttt{/historial} & Devuelve el tiempo en cada actividad por franjas horarias. \\ \hline
+    GET & \texttt{/gps} & Devuelve el historial de posiciones GPS de las últimas horas. \\ \hline
+    POST & \texttt{/chat} & Envía un mensaje al agente conversacional y devuelve la respuesta. \\ \hline
+    GET & \texttt{/estado\_ollama} & Comprueba si el servicio Ollama está disponible. \\ \hline
+  \end{tabular}
+  \caption{Endpoints principales de la API REST.}
+  \label{tab:endpoints}
+\end{table}
+
+La API utiliza un buffer circular (\texttt{deque}) de 50 elementos para almacenar las últimas muestras del acelerómetro. Cuando el buffer se completa, se invoca el módulo de inferencia para obtener la predicción, que se almacena en InfluxDB y se sirve al siguiente GET a \texttt{/actividad}.
+
+\section{Modelo de clasificación de actividad}
+
+\subsection{Recopilación y etiquetado de datos}
+
+Se grabaron sesiones de actividad con cuatro perros de razas y tamaños distintos, identificados como \textit{perro-1} a \textit{perro-4}. La variedad morfológica es intencional: distintos pesos y conformaciones corporales implican patrones de aceleración diferentes para la misma actividad, lo que obliga al modelo a aprender representaciones más generales en lugar de sobreajustarse a un único patrón animal.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \begin{tabular}{|c|l|c|r|}
+    \hline
+    \textbf{ID} & \textbf{Descripción} & \textbf{Talla aprox.} & \textbf{Muestras brutas} \\ \hline
+    perro-1 & Teckel (pelo duro) & Mediana ($\sim$9 kg) & 34.901 \\ \hline
+    perro-2 & Chihuahua & Pequeña ($\sim$3 kg) & 38.558 \\ \hline
+    perro-3 & Schnauzer & Grande ($\sim$20 kg) & 33.453 \\ \hline
+    perro-4 & Bichon Maltés & Pequeña ($\sim$4 kg) & 28.544 \\ \hline
+    \multicolumn{3}{|r|}{\textbf{Total}} & \textbf{135.456} \\ \hline
+  \end{tabular}
+  \caption{Perros participantes en la recogida de datos y número de muestras brutas aportadas por cada uno.}
+  \label{tab:perros}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.24\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figuras/perro1_arnes.jpg}
+    \small perro-1
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.24\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figuras/perro2_arnes.jpg}
+    \small perro-2
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.24\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figuras/perro3_arnes.jpg}
+    \small perro-3
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.24\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figuras/perro4_arnes.jpg}
+    \small perro-4
+  \end{minipage}
+  \caption{Los cuatro perros participantes con el nodo sensor colocado en el arnés durante las sesiones de grabación.}
+  \label{fig:perros_arnes}
+\end{figure}
+
+El etiquetado se realiza a nivel de sesión: antes de cada grabación, se configura el campo \texttt{estado\_real} en el firmware con la actividad correcta (descansando, caminando o corriendo). El operador supervisa visualmente al perro durante toda la sesión para garantizar que la etiqueta coincide con la actividad real. Las sesiones tienen una duración de entre 3 y 10 minutos cada una.
+
+Los datos se exportan desde InfluxDB en formato CSV y se cargan en el notebook de entrenamiento para su análisis y preprocesado.
+
+\subsection{Preprocesado}
+
+La señal se procesa en los siguientes pasos:
+
+\begin{enumerate}
+  \item \textbf{Normalización a 25 Hz:} Se eliminan muestras duplicadas y se asegura que la frecuencia de muestreo sea uniforme.
+  \item \textbf{Cálculo de la magnitud:} Se añade un cuarto canal como norma del vector de aceleración:
+  \begin{equation}
+    \text{mag} = \sqrt{a_x^2 + a_y^2 + a_z^2}
+    \label{eq:magnitud}
+  \end{equation}
+  Esta característica es especialmente discriminante para separar la clase \textit{caminando} de las otras dos, ya que el patrón rítmico de la zancada produce un patrón periódico claro en la magnitud.
+  \item \textbf{Ventaneo:} La señal de cada sesión se divide en ventanas no solapadas de 50 muestras (2 segundos a 25 Hz). Cada ventana tiene forma $(50, 4)$ y se asocia a la etiqueta de la sesión.
+  \item \textbf{División train/test:} Se realiza una división estratificada 75/25, garantizando que cada clase aparece en ambos conjuntos con la misma proporción.
+  \item \textbf{Normalización:} Media y desviación típica se calculan sobre el conjunto de entrenamiento y se aplican tanto a train como a test.
+\end{enumerate}
+
+\subsection{Aumentación de datos}
+
+Para mitigar el desequilibrio de clases y mejorar la generalización, se aplican técnicas de aumentación en dos etapas, sólo sobre el conjunto de entrenamiento:
+
+\textbf{Etapa A+B — Ruido gaussiano y escalado:}
+\begin{itemize}
+  \item \textit{Corriendo} (610 ventanas originales): se generan 4 copias adicionales con ruido gaussiano ($\sigma=0.05$) y escalado aleatorio ($\times[0.9, 1.1]$), pasando de 610 a \textbf{3.050 ventanas}.
+  \item \textit{Caminando} (1.425 ventanas originales): se generan 2 copias adicionales, pasando de 1.425 a \textbf{4.275 ventanas}.
+  \item \textit{Descansando} (1.992 ventanas): no recibe este tipo de aumento al ser la clase más representada.
+\end{itemize}
+
+\textbf{Etapa C — Rotación 3D aleatoria:} Se aplica a todas las clases una rotación aleatoria en el espacio 3D sobre los tres canales de aceleración, recalculando la magnitud resultante. Esta técnica simula que el arnés puede estar colocado con distintas orientaciones entre sesiones. Se generan 2 copias rotadas por ventana, triplicando el total:
+
+\begin{itemize}
+  \item Descansando: 1.992 → \textbf{5.976} ventanas finales
+  \item Caminando: 4.275 → \textbf{12.825} ventanas finales
+  \item Corriendo: 3.050 → \textbf{9.150} ventanas finales
+  \item \textbf{Total final: 27.951 ventanas de entrenamiento}
+\end{itemize}
+
+\begin{lstlisting}[style=Python, caption={Aumentación con rotación 3D y recálculo de magnitud}, label=lst:augm]
+theta = rng.uniform(0, 2 * np.pi)
+phi   = rng.uniform(0, np.pi)
+axis  = np.array([np.sin(phi)*np.cos(theta),
+                  np.sin(phi)*np.sin(theta),
+                  np.cos(phi)])
+K = np.array([[       0, -axis[2],  axis[1]],
+              [ axis[2],        0, -axis[0]],
+              [-axis[1],  axis[0],        0]])
+angle = rng.uniform(-np.pi/6, np.pi/6)
+R = np.eye(3) + np.sin(angle)*K + (1-np.cos(angle))*(K @ K)
+
+xyz_rot = X[i, :, :3] @ R.T
+mag_rot = np.linalg.norm(xyz_rot, axis=1, keepdims=True)
+X_rot[i] = np.concatenate([xyz_rot, mag_rot], axis=1)
+\end{lstlisting}
+
+\subsection{Arquitectura de la red neuronal}
+
+El modelo final es una red CNN-LSTM con la siguiente arquitectura:
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figuras/arquitectura_cnn.png}
+  \caption{Arquitectura del modelo CNN-LSTM para clasificación de actividad canina.}
+  \label{fig:arquitectura_cnn}
+\end{figure}
+
+\begin{lstlisting}[style=Python, caption={Definición del modelo CNN-LSTM en Keras}, label=lst:modelo]
+senal = layers.Input(shape=(VENTANA, len(CANALES)))
+
+# Bloque 1
+x = layers.Conv1D(32, 5, activation="relu", padding="same")(senal)
+x = layers.BatchNormalization()(x)
+x = layers.MaxPooling1D(2)(x)
+
+# Bloque 2
+x = layers.Conv1D(64, 3, activation="relu", padding="same")(x)
+x = layers.BatchNormalization()(x)
+x = layers.MaxPooling1D(2)(x)
+
+# Bloque 3
+x = layers.Conv1D(128, 3, activation="relu", padding="same")(x)
+x = layers.BatchNormalization()(x)
+
+# LSTM
+x = layers.LSTM(48, dropout=0.3, recurrent_dropout=0.2)(x)
+
+# Clasificador
+x = layers.Dense(64, activation="relu",
+                  kernel_regularizer=regularizers.l2(1e-4))(x)
+x = layers.Dropout(0.5)(x)
+salida = layers.Dense(3, activation="softmax")(x)
+\end{lstlisting}
+
+Los detalles de diseño más relevantes son:
+
+\begin{itemize}
+  \item \textbf{Tres bloques convolucionales:} permiten aprender características a distintas escalas temporales. El primer bloque con kernels de tamaño 5 captura patrones de frecuencia relativamente baja; los bloques posteriores con kernels de 3 refinan las representaciones.
+  \item \textbf{BatchNormalization:} normaliza las activaciones después de cada convolución, lo que acelera la convergencia y reduce la sensibilidad a la tasa de aprendizaje inicial.
+  \item \textbf{LSTM(48):} captura dependencias temporales globales en la secuencia de mapas de características. Los parámetros \texttt{dropout=0.3} y \texttt{recurrent\_dropout=0.2} mitigan el sobreajuste.
+  \item \textbf{L2 y Dropout(0.5):} regularización adicional antes de la capa de salida.
+  \item \textbf{ReduceLROnPlateau:} reduce la tasa de aprendizaje si la pérdida de validación no mejora durante 5 épocas consecutivas.
+  \item \textbf{restore\_best\_weights=True:} al finalizar el entrenamiento, se restauran los pesos del epoch con menor pérdida de validación.
+\end{itemize}
+
+\subsection{Inferencia en tiempo real (inferencia.py)}
+
+El modelo entrenado se serializa en formato \texttt{.keras} y el preprocesado (media, desviación típica y lista de clases) en formato \texttt{.joblib}. Al arrancar la API, ambos se cargan en memoria:
+
+\begin{lstlisting}[style=Python, caption={Función de predicción sobre una ventana de 50 muestras}, label=lst:inferencia]
+def predict(ventana: list[list[float]]) -> dict:
+    arr = np.array(ventana, dtype=np.float32)
+    # Añadir canal de magnitud
+    mag = np.linalg.norm(arr, axis=1, keepdims=True)
+    arr = np.concatenate([arr, mag], axis=1)  # (50, 4)
+    # Normalizar
+    arr = (arr - mu) / sd
+    X = arr.reshape(1, VENTANA, 4)
+    probs = modelo.predict(X, verbose=0)[0]
+    idx = int(np.argmax(probs))
+    return {
+        "estado":         clases[idx],
+        "confianza":      round(float(probs[idx]), 3),
+        "probabilidades": {c: round(float(p), 3)
+                           for c, p in zip(clases, probs)},
+    }
+\end{lstlisting}
+
+\section{Agente conversacional local}
+
+\subsection{Arquitectura del agente}
+
+El módulo \texttt{agente.py} implementa el agente conversacional sin dependencias externas distintas a Ollama. Cuando el usuario envía un mensaje desde la app, el agente:
+
+\begin{enumerate}
+  \item Consulta la API de InfluxDB para obtener el contexto actual: actividad en curso, resumen de actividad del día, kilómetros recorridos y posición GPS geocodificada.
+  \item Construye un \textit{system prompt} que combina las instrucciones de comportamiento del agente con el contexto recuperado.
+  \item Envía el prompt completo al endpoint local de Ollama (\texttt{http://localhost:11434/api/generate}) con el modelo \texttt{llama3.2:3b}.
+  \item Devuelve la respuesta del LLM a la API, que la retransmite a la aplicación.
+\end{enumerate}
+
+\begin{lstlisting}[style=Python, caption={Construcción del prompt con contexto de datos}, label=lst:prompt]
+system = f"""
+Eres un asistente veterinario amigable para el sistema Arnes Inteligente.
+Tienes acceso a los datos de actividad del perro en tiempo real.
+
+=== CONTEXTO ACTUAL ===
+{contexto}
+======================
+
+Responde siempre en español. Sé conciso y usa los datos para fundamentar
+tus respuestas. Si no tienes suficientes datos, indícalo claramente.
+"""
+\end{lstlisting}
+
+\subsection{Geocodificación inversa}
+
+Para que el agente pueda referirse a la posición del perro en términos comprensibles, el módulo implementa geocodificación inversa mediante la API de Nominatim (OpenStreetMap). Las coordenadas GPS se convierten al nombre del barrio o municipio más cercano, que se incluye en el contexto del LLM.
+
+\section{Aplicación móvil}
+
+\subsection{Estructura de la app Flutter}
+
+La aplicación se organiza en cinco pantallas principales, accesibles mediante una barra de navegación inferior:
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.24\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figuras/app_inicio.png}
+    \small Inicio
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.24\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figuras/app_historial.png}
+    \small Historial
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.24\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figuras/app_mapa.png}
+    \small Mapa
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.24\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{../figuras/app_chat.png}
+    \small Asistente
+  \end{minipage}
+  \caption{Las cuatro pantallas principales de la aplicación: Inicio, Historial, Mapa y Asistente.}
+  \label{fig:bocetos_app}
+\end{figure}
+
+\begin{description}
+  \item[Inicio (Dashboard):] Muestra la actividad actual del perro con un indicador visual de la clase predicha y el nivel de confianza. Actualiza el estado cada segundo mediante polling a \texttt{GET /actividad}.
+
+  \item[Historial:] Gráfico de barras con el tiempo acumulado en cada actividad por franjas horarias del día. Permite seleccionar el número de horas de ventana (1h, 6h, 24h).
+
+  \item[Mapa:] Visualiza la trayectoria GPS del perro sobre un mapa de OpenStreetMap. Los puntos se colorean según la actividad predicha en ese instante.
+
+  \item[Asistente:] Interfaz de conversación con el agente Ollama. El usuario escribe en lenguaje natural y recibe respuestas contextualizadas con datos actuales del perro.
+
+  \item[Ajustes:] Permite configurar la IP del servidor, el nombre del perro y muestra el estado en tiempo real de todos los componentes del sistema (Backend API, ESP32, modelo CNN, agente LLM).
+\end{description}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.45\textwidth]{../figuras/app_ajustes.png}
+  \caption{Pantalla de Ajustes: configuración de la IP del servidor, nombre del perro y estado en tiempo real de todos los componentes del sistema.}
+  \label{fig:app_ajustes}
+\end{figure}
+
+\subsection{Gestión de estado y comunicación con la API}
+
+La aplicación utiliza el patrón de gestión de estado \textit{Provider} para separar la lógica de negocio de la presentación. Cada pantalla escucha a su propio proveedor de datos, que realiza las peticiones HTTP a la API y notifica a la vista cuando hay nuevos datos disponibles.
+
+La comunicación con la API se realiza mediante el paquete \texttt{http} de Dart, con peticiones asíncronas que no bloquean la interfaz de usuario. Los errores de red (servidor no disponible, timeout) se capturan y se muestran al usuario con mensajes descriptivos.
+
+\begin{lstlisting}[style=Python, caption={Ejemplo de llamada a la API desde Flutter (Dart)}, label=lst:flutter_http]
+Future<Map<String, dynamic>> fetchActividad() async {
+  final uri = Uri.parse('$baseUrl/actividad');
+  final response = await http.get(uri).timeout(
+    const Duration(seconds: 5),
+  );
+  if (response.statusCode == 200) {
+    return json.decode(response.body);
+  }
+  throw Exception('Error al obtener actividad: ${response.statusCode}');
+}
+\end{lstlisting}

@@ -1,0 +1,112 @@
+\chapter{Marco Teórico}
+\label{marcoteorico}
+
+\section{IoT aplicado al seguimiento de mascotas}
+
+El Internet of Things (IoT) hace referencia a la interconexión de dispositivos físicos con capacidad de adquirir datos del entorno y comunicarlos a través de una red. En el ámbito del cuidado animal, los sistemas \gls{iot} han pasado de ser prototipos de investigación a convertirse en productos comerciales masivos en menos de una década \citep{Vehkaoja2021}.
+
+Los primeros trabajos de monitorización animal con sensores inerciales se orientaron a la ganadería: determinar patrones de celo, detectar cojeras o estimar el tiempo de pastoreo \citep{Lara2013}. La transferencia de estas técnicas al ámbito canino fue casi inmediata, dado que los perros presentan ciclos de actividad bien diferenciados y sus dueños tienen un interés personal en el bienestar del animal.
+
+Los productos comerciales actuales, como Whistle Go Explore \citep{Whistle2024} o FitBark 2 \citep{FitBark2024}, incorporan acelerómetros triaxiales, conectividad \gls{lte} o WiFi, batería de larga duración y plataformas en la nube para el almacenamiento y visualización de datos. Sin embargo, presentan limitaciones estructurales para el usuario técnico: los modelos de clasificación son opacos, los datos se almacenan en servidores de terceros y el funcionamiento depende de una suscripción de pago.
+
+La propuesta de este trabajo sigue la filosofía \textit{local-first}: todos los componentes del sistema residen en el hardware del usuario, sin dependencias externas. Esto permite mayor control, privacidad y la posibilidad de personalizar el modelo de clasificación.
+
+\subsection{Comparativa de soluciones comerciales}
+
+La tabla \ref{tab:comparativa} resume las principales diferencias entre las soluciones comerciales más extendidas y el sistema propuesto en este trabajo.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \textbf{Característica} & \textbf{Whistle Go} & \textbf{FitBark 2} & \textbf{PetPace} & \textbf{Este trabajo} \\ \hline
+    Precio dispositivo      & $\sim$100 \$  & $\sim$90 \$  & $\sim$150 \$  & $\sim$27 € \\ \hline
+    Suscripción mensual     & 9,95 \$/mes  & No           & 9,99 \$/mes   & \textbf{Gratuita} \\ \hline
+    Datos en la nube        & Sí           & Sí           & Sí            & \textbf{No (local)} \\ \hline
+    GPS integrado           & Sí           & No           & No            & \textbf{Sí} \\ \hline
+    Clases de actividad     & 3            & 2            & 3             & 3 \\ \hline
+    Modelo de IA visible    & No           & No           & No            & \textbf{Sí (código abierto)} \\ \hline
+    Agente conversacional   & No           & No           & No            & \textbf{Sí (LLM local)} \\ \hline
+    Requiere internet       & Sí           & Sí           & Sí            & \textbf{No} \\ \hline
+    Personalizable          & No           & No           & No            & \textbf{Sí} \\ \hline
+  \end{tabular}
+  \caption{Comparativa entre soluciones comerciales y el sistema propuesto.}
+  \label{tab:comparativa}
+\end{table}
+
+La principal ventaja diferencial del sistema desarrollado es su filosofía \textit{local-first}: ningún dato del animal abandona la red doméstica del usuario, el código es completamente abierto y el modelo de clasificación puede ser reentrenado o adaptado. El coste total del hardware es notablemente inferior al de cualquier solución comercial, aunque a cambio requiere conocimientos técnicos para su puesta en marcha.
+
+\section{Reconocimiento de actividad mediante sensores inerciales}
+
+El reconocimiento de actividad (\gls{har}) es el problema de inferir automáticamente qué acción física realiza un sujeto a partir de señales de sensores inerciales (acelerómetro, giróscopo). Este campo tiene raíces en la monitorización de la actividad humana, con aplicaciones en salud, rehabilitación y deporte, pero sus métodos se trasladan directamente a la actividad animal \citep{Nweke2018}.
+
+\subsection{Preprocesado de la señal}
+
+La señal cruda del acelerómetro es una secuencia de vectores tridimensionales $(a_x, a_y, a_z)$ muestreados a frecuencia constante. Para el reconocimiento de actividad, la señal se divide en ventanas temporales de tamaño fijo, asumiendo que la actividad es estacionaria dentro de cada ventana. El tamaño de la ventana es un hiperparámetro: ventanas muy cortas no capturan un ciclo completo de movimiento; ventanas largas dificultan la detección de transiciones.
+
+En este trabajo se emplea una frecuencia de muestreo de 25 Hz y ventanas de 2 segundos (50 muestras), lo que corresponde aproximadamente al tiempo de un ciclo de zancada de un perro al trote. Antes del entrenamiento, la señal se normaliza mediante estandarización con media y desviación típica del conjunto de entrenamiento.
+
+\subsection{Enfoques de clasificación}
+
+Los métodos clásicos de \gls{har} basados en aprendizaje automático extraen características estadísticas de cada ventana (media, desviación típica, energía espectral) y las pasan a un clasificador tradicional como \gls{rf} \citep{Breiman2001} o SVM. Este enfoque es transparente e interpretable, pero requiere ingeniería manual de características y no captura dependencias temporales complejas.
+
+Los métodos de aprendizaje profundo, en cambio, aprenden las características directamente de la señal cruda. Las redes neuronales convolucionales unidimensionales (\gls{cnn}) han demostrado ser especialmente eficaces para series temporales \citep{Kiranyaz2021}, al capturar patrones locales repetitivos mediante filtros aprendidos. Las redes recurrentes de memoria a largo plazo (\gls{lstm}) complementan a las CNN al modelar dependencias temporales a largo alcance \citep{Hochreiter1997}.
+
+\section{Redes neuronales 1D-CNN y LSTM para series temporales}
+
+\subsection{Redes convolucionales unidimensionales}
+
+Una \gls{cnn} unidimensional aplica filtros (kernels) sobre la dimensión temporal de la señal de entrada. Cada filtro detecta un patrón local; la combinación de múltiples filtros a lo largo de varias capas permite aprender representaciones jerárquicas de la señal, desde patrones de frecuencia baja hasta características de alto nivel.
+
+Formalmente, para una señal de entrada $x \in \mathbb{R}^{T \times C}$ con $T$ instantes temporales y $C$ canales, la operación de convolución con un filtro $w \in \mathbb{R}^{k \times C}$ de tamaño $k$ produce una salida:
+
+\begin{equation}
+  y_t = \text{ReLU}\!\left(\sum_{j=0}^{k-1} w_j \cdot x_{t+j} + b\right)
+\end{equation}
+
+Las capas de max-pooling submuestrean la señal reduciendo su dimensión temporal, lo que incrementa el campo receptivo de las capas posteriores y aporta invarianza local a desplazamientos.
+
+\subsection{Redes LSTM}
+
+Las redes \gls{lstm} \citep{Hochreiter1997} son un tipo de red neuronal recurrente con puertas de control (de entrada, olvido y salida) que regulan el flujo de información a través del tiempo. A diferencia de las \gls{rnn} simples, las LSTM no sufren el problema del gradiente desvaneciente, lo que les permite modelar dependencias de largo alcance.
+
+En el modelo de este trabajo, la capa LSTM actúa sobre la secuencia de mapas de características producidos por las capas convolucionales, capturando la estructura temporal global del movimiento.
+
+\subsection{Arquitectura híbrida CNN-LSTM}
+
+La combinación de capas CNN seguidas de LSTM ha demostrado mejoras consistentes sobre cada arquitectura por separado en tareas de reconocimiento de actividad \citep{Ordoñez2016, Hammerla2016}. Las CNN actúan como extractores de características locales, reduciendo la longitud de la secuencia antes de ser procesada por la LSTM, lo que reduce el coste computacional y facilita el aprendizaje de dependencias a largo plazo.
+
+\section{Protocolos de comunicación para IoT}
+
+\subsection{MQTT}
+
+\gls{mqtt} es un protocolo de mensajería ligero basado en el modelo publicador-suscriptor \citep{Mishra2019}. Diseñado para redes con ancho de banda limitado y dispositivos con recursos restringidos, es el estándar de facto en aplicaciones \gls{iot}. Un broker centralizado (en este caso, Mosquitto) gestiona los tópicos y distribuye los mensajes entre publicadores y suscriptores.
+
+Los clientes MQTT pueden publicar o suscribirse a tópicos jerárquicos. En este sistema, el ESP32 publica en el tópico \texttt{arnes/telemetria} y el servidor Python se suscribe al mismo. El protocolo garantiza la entrega con distintos niveles de calidad de servicio (QoS 0, 1 o 2).
+
+\subsection{REST y HTTP}
+
+La comunicación entre el servidor y la aplicación móvil sigue el estilo arquitectónico \gls{rest}. La \gls{api} REST expone recursos (actividad actual, historial, posición GPS, chat) mediante endpoints HTTP estándar. El formato de intercambio de datos es \gls{json}, compatible con todas las plataformas y fácilmente consumible desde Flutter.
+
+\subsection{InfluxDB: bases de datos de series temporales}
+
+InfluxDB es una base de datos optimizada para el almacenamiento y consulta de series temporales. A diferencia de las bases de datos relacionales, las series temporales se indexan por \textit{timestamp}, lo que permite consultas temporales extremadamente eficientes (range queries, aggregation windows). El lenguaje de consulta Flux permite expresar transformaciones complejas sobre ventanas de tiempo, como el cálculo de la distribución de actividades en un rango horario.
+
+\section{Modelos de lenguaje locales}
+
+\subsection{LLMs y el movimiento hacia la ejecución local}
+
+Los modelos de lenguaje de gran escala (\gls{llm}) son redes neuronales entrenadas sobre grandes corpus de texto con capacidad para generar texto coherente, responder preguntas y seguir instrucciones. Modelos como LLaMA 2 \citep{Touvron2023} han democratizado el acceso a esta tecnología al publicarse con pesos abiertos, lo que permite su ejecución en hardware de consumidor.
+
+Ollama \citep{Ollama2024} es una herramienta que simplifica la descarga y ejecución local de modelos LLM en formato GGUF, optimizados para CPUs mediante cuantización. Expone una API HTTP local compatible con el formato de OpenAI, lo que facilita su integración con aplicaciones existentes.
+
+\subsection{Agentes conversacionales con acceso a datos}
+
+Un agente conversacional que tiene acceso a herramientas (datos externos, APIs) puede responder preguntas que van más allá de su conocimiento paramétrico. En el sistema de este trabajo, el agente construye un contexto basado en los datos actuales de InfluxDB (actividad presente, historial del día, posición GPS) y lo incluye en el \textit{prompt} enviado al \gls{llm}. Esta técnica, conocida como \gls{rag} o enriquecimiento por recuperación de datos, permite respuestas actualizadas y específicas sin necesidad de reentrenar el modelo.
+
+\section{Desarrollo de aplicaciones multiplataforma con Flutter}
+
+Flutter \citep{Flutter2024} es un framework de código abierto desarrollado por Google para la creación de aplicaciones nativas en múltiples plataformas (Android, iOS, web, escritorio) a partir de una única base de código en el lenguaje Dart. Su modelo de widgets declarativos y el motor de renderizado Skia/Impeller garantizan una interfaz de usuario fluida y consistente en diferentes dispositivos.
+
+Para este proyecto, Flutter es la elección natural dado que el dispositivo objetivo es Android, el alumno tenía experiencia previa y la comunidad de paquetes (\textit{pub.dev}) ofrece soluciones maduras para HTTP, mapas y gestión de estado.

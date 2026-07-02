@@ -1,39 +1,33 @@
 /*
- * PASO 7 - WiFi + MQTT (envio de datos reales al servidor)
- * --------------------------------------------------------
- * Lee acelerometro (MPU6500) + GPS (NEO-6M), se conecta al WiFi y
- * PUBLICA cada lectura por MQTT en el topic "arnes/telemetria", en el
- * MISMO formato JSON que el simulador. Asi la ingesta y InfluxDB que ya
- * tienes lo recogen sin cambiar nada en el servidor.
- *
- * LIBRERIAS (Gestor de Librerias):
- *   - "FastIMU"        -> acelerometro
- *   - "TinyGPSPlus"    -> GPS
- *   - "PubSubClient"   -> cliente MQTT  (de Nick O'Leary)
- *
- * ANTES DE SUBIR, rellena: WIFI_SSID, WIFI_PASS y MQTT_HOST (IP del servidor).
- * La IP del servidor se obtiene en el ordenador con Docker con: hostname -I
- * El ESP32 y el servidor deben estar en la MISMA red WiFi (2,4 GHz).
- *
- * Conexiones: iguales que el paso 6.
- *   MPU6500  SDA->GPIO21  SCL->GPIO22
- *   GPS      TX->GPIO26   RX->GPIO27   (antena al cielo)
+ * Firmware ESP32 — Lee MPU6500 + GPS y publica por MQTT a 25 Hz.
+ * Rellena WIFI_SSID, WIFI_PASS y MQTT_HOST antes de flashear.
+ * Conexiones: MPU6500 SDA->21 SCL->22 | GPS TX->26 RX->27
  */
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <FastIMU.h>
 #include <Wire.h>
 #include <TinyGPSPlus.h>
+#include <esp_task_wdt.h>   // watchdog: reinicio automatico si el loop se cuelga
 
 // ===================== CONFIGURACION (RELLENA ESTO) =====================
-const char* WIFI_SSID = "JAZZTEL_3DFH";
-const char* WIFI_PASS = "dujuer4uddk3";
-const char* MQTT_HOST = "192.168.1.135";   // IP del ordenador con Mosquitto (hostname -I)
+const char* WIFI_SSID = "TU_RED_WIFI";
+const char* WIFI_PASS = "TU_CONTRASEÑA";
+const char* MQTT_HOST = "IP_DEL_SERVIDOR";   // ip addr show en el servidor
 const int   MQTT_PORT = 1883;
 const char* MQTT_TOPIC = "arnes/telemetria";
-const char* DISPOSITIVO = "arnes-perro-real";   // nombre de este perro/dispositivo
-const char* TAMANO = "mediano";                  // pequeno / mediano / grande
+// CAMBIA ESTOS DOS VALORES PARA CADA PERRO (y reflashea):
+//   DISPOSITIVO: nombre unico por perro, ej: "perro-1", "perro-2", "perro-3"...
+//   TAMANO:      "pequeno" / "mediano" / "grande"
+const char* DISPOSITIVO = "perro-3";
+const char* TAMANO = "grande";
+
+// ETIQUETA DE LA SESION - cambia esto antes de cada sesion y reflashea:
+//   "descansando"  "caminando"  "corriendo"
+const char* ESTADO_REAL = "desconocido";
 // =======================================================================
+
+#define WDT_SEGUNDOS 20   // si el loop no responde en 20s → reinicio automatico
 
 // ---------- Acelerometro ----------
 #define SDA_PIN 21
@@ -62,23 +56,39 @@ float ax = 0, ay = 0, az = 0;
 void conectarWiFi() {
   Serial.print("Conectando a WiFi ");
   WiFi.begin(WIFI_SSID, WIFI_PASS);
-  while (WiFi.status() != WL_CONNECTED) {
+  int intentos = 0;
+  while (WiFi.status() != WL_CONNECTED && intentos < 20) {
     delay(500); Serial.print(".");
+    esp_task_wdt_reset();
+    intentos++;
   }
-  Serial.print(" OK. IP: "); Serial.println(WiFi.localIP());
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.print(" OK. IP: "); Serial.println(WiFi.localIP());
+  } else {
+    Serial.println(" FALLO WiFi. Reiniciando...");
+    ESP.restart();
+  }
 }
 
 void conectarMQTT() {
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
-  while (!mqtt.connected()) {
+  int intentos = 0;
+  while (!mqtt.connected() && intentos < 5) {
     Serial.print("Conectando a MQTT... ");
     String id = "esp32-" + String((uint32_t)ESP.getEfuseMac(), HEX);
     if (mqtt.connect(id.c_str())) {
       Serial.println("OK");
     } else {
-      Serial.print("fallo, rc="); Serial.print(mqtt.state());
-      Serial.println(" reintento en 2s"); delay(2000);
+      Serial.print("fallo rc="); Serial.print(mqtt.state());
+      Serial.println(" reintento en 2s");
+      delay(2000);
+      esp_task_wdt_reset();
+      intentos++;
     }
+  }
+  if (!mqtt.connected()) {
+    Serial.println("FALLO MQTT. Reiniciando...");
+    ESP.restart();
   }
 }
 
@@ -86,8 +96,18 @@ void setup() {
   Serial.begin(115200);
   delay(1000);
 
+  // Watchdog: si loop() tarda mas de WDT_SEGUNDOS en responder → reinicio
+  esp_task_wdt_config_t wdt_cfg = {
+    .timeout_ms    = WDT_SEGUNDOS * 1000,
+    .idle_core_mask = 0,
+    .trigger_panic = true
+  };
+  esp_task_wdt_init(&wdt_cfg);
+  esp_task_wdt_add(NULL);
+
   Wire.begin(SDA_PIN, SCL_PIN);
   Wire.setClock(100000);
+  Wire.setTimeOut(3000);   // I2C timeout 3s: evita cuelgue si el MPU6500 falla
   Serial.println("\nPaso 7: sensores + WiFi + MQTT");
   if (IMU.init(calib, IMU_ADDR) != 0) {
     Serial.println("Error al iniciar el MPU6500."); while (true) delay(10);
@@ -103,6 +123,8 @@ void setup() {
 }
 
 void loop() {
+  esp_task_wdt_reset();   // avisa al watchdog que el loop sigue vivo
+
   // mantener conexiones vivas
   if (WiFi.status() != WL_CONNECTED) conectarWiFi();
   if (!mqtt.connected()) conectarMQTT();
@@ -126,9 +148,9 @@ void loop() {
     // construir el JSON (mismo formato que el simulador)
     char payload[256];
     snprintf(payload, sizeof(payload),
-      "{\"dispositivo\":\"%s\",\"tamano\":\"%s\",\"estado_real\":\"desconocido\","
+      "{\"dispositivo\":\"%s\",\"tamano\":\"%s\",\"estado_real\":\"%s\","
       "\"ax\":%.3f,\"ay\":%.3f,\"az\":%.3f,\"lat\":%.6f,\"lon\":%.6f}",
-      DISPOSITIVO, TAMANO, ax, ay, az, lat, lon);
+      DISPOSITIVO, TAMANO, ESTADO_REAL, ax, ay, az, lat, lon);
 
     mqtt.publish(MQTT_TOPIC, payload);
   }

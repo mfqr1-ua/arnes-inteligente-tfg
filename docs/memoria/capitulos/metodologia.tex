@@ -1,0 +1,160 @@
+\chapter{Metodología}
+\label{metodologia}
+
+\section{Enfoque de desarrollo}
+
+El desarrollo del sistema ha seguido un enfoque \textbf{iterativo e incremental}. La naturaleza multidisciplinar del proyecto (hardware, firmware, servidor, \gls{ml} y aplicación móvil) hacía inviable un enfoque en cascada, ya que los requisitos de cada capa dependían de las decisiones tomadas en las capas inferiores.
+
+En la práctica, el proceso se organizó en seis fases principales, cada una de las cuales producía un artefacto funcional que servía de base para la siguiente:
+
+\begin{enumerate}
+  \item \textbf{Fase 1 — Hardware y firmware básico:} selección de componentes, montaje del prototipo y validación de la lectura del acelerómetro. Producto: firmware que imprime datos por el puerto serie.
+  \item \textbf{Fase 2 — Pipeline de datos:} integración del broker MQTT, InfluxDB y el script de ingesta. Producto: datos del acelerómetro almacenados en la base de datos.
+  \item \textbf{Fase 3 — GPS y firmware completo:} integración del módulo GPS, WiFi y MQTT en el firmware. Producto: nodo sensor capaz de enviar telemetría completa al servidor.
+  \item \textbf{Fase 4 — Recopilación de datos y entrenamiento:} grabación de sesiones etiquetadas y entrenamiento del clasificador CNN-LSTM. Producto: modelo con F1-score $\geq$ 0.90.
+  \item \textbf{Fase 5 — API y agente:} implementación de la API REST con inferencia en tiempo real y el agente conversacional. Producto: servidor completo accesible desde la red local.
+  \item \textbf{Fase 6 — Aplicación móvil:} desarrollo de la app Flutter con las cuatro vistas principales. Producto: aplicación funcional que consume la API.
+\end{enumerate}
+
+\section{Arquitectura general del sistema}
+
+El sistema sigue una arquitectura en capas, donde cada capa se comunica exclusivamente con la capa adyacente a través de interfaces bien definidas.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../figuras/arquitectura.png}
+  \caption{Arquitectura en capas del sistema Arnés Inteligente.}
+  \label{fig:arquitectura_meto}
+\end{figure}
+
+Las cuatro capas son:
+
+\begin{description}
+  \item[Capa de adquisición:] El ESP32 con sus sensores captura datos del mundo físico y los publica en el broker MQTT.
+  \item[Capa de ingesta y almacenamiento:] El script \texttt{ingesta.py} suscribe al broker MQTT y escribe los datos en InfluxDB, añadiendo la marca temporal de recepción.
+  \item[Capa de procesamiento y exposición:] La API FastAPI (\texttt{api.py}) carga el modelo CNN en memoria, realiza inferencia en tiempo real y expone los datos mediante endpoints REST. El agente Ollama (\texttt{agente.py}) se invoca bajo demanda para responder consultas del usuario.
+  \item[Capa de presentación:] La app Flutter consume la API REST y presenta los datos al usuario.
+\end{description}
+
+\section{Selección de herramientas}
+
+\subsection{Hardware}
+
+\begin{itemize}
+  \item \textbf{ESP32 (Espressif):} Microcontrolador de doble núcleo con WiFi y Bluetooth integrados, 520 KB de RAM y 4 MB de flash. Su amplio ecosistema de librerías, el entorno Arduino y el precio reducido (< 5 €) lo hacen idóneo para prototipos \gls{iot} \citep{ESP32Datasheet}.
+  \item \textbf{MPU6500 (InvenSense/TDK):} Sensor IMU de 6 ejes con acelerómetro y giróscopo, interfaz \gls{i2c}/\gls{spi}, rango de aceleración configurable ($\pm$2g a $\pm$16g) y muy bajo consumo \citep{MPU6500Datasheet}. Se eligió el rango de $\pm$8g como compromiso entre sensibilidad y rango dinámico para la actividad canina.
+  \item \textbf{NEO-6M (u-blox):} Receptor GPS con interfaz \gls{uart}, antena cerámica integrada y soporte para protocolo NMEA. Disponible en módulos de bajo coste (< 8 €).
+  \item \textbf{TP4056:} Módulo de carga de baterías LiPo. Permite alimentar el prototipo desde una batería recargable mediante USB.
+\end{itemize}
+
+\subsection{Servidor}
+
+\begin{itemize}
+  \item \textbf{Mosquitto:} Broker MQTT ligero y ampliamente utilizado en proyectos \gls{iot}, desplegado como contenedor Docker.
+  \item \textbf{InfluxDB 2.x:} Base de datos de series temporales con una API Flux expresiva y una interfaz web para exploración de datos (Data Explorer).
+  \item \textbf{FastAPI:} Framework Python moderno para la creación de APIs REST. Genera documentación interactiva automáticamente (Swagger UI) y tiene soporte nativo para programación asíncrona \citep{FastAPI2024}.
+  \item \textbf{TensorFlow/Keras:} Biblioteca de aprendizaje profundo utilizada para el diseño, entrenamiento y carga del modelo CNN-LSTM \citep{TensorFlow2024, Chollet2015}.
+  \item \textbf{Ollama:} Herramienta para ejecutar modelos LLM localmente con bajo coste de configuración \citep{Ollama2024}.
+  \item \textbf{Docker Compose:} Orquestación de los servicios del servidor (Mosquitto e InfluxDB) en contenedores aislados, garantizando reproducibilidad y facilidad de arranque.
+\end{itemize}
+
+\subsection{Aplicación móvil}
+
+\begin{itemize}
+  \item \textbf{Flutter:} Framework para el desarrollo de apps multiplataforma con un único código base \citep{Flutter2024}. Se eligió sobre React Native por la mejor integración con mapas y el soporte para gráficos personalizados.
+  \item \textbf{fl\_chart:} Biblioteca Flutter para gráficos de barras y líneas, utilizada en la vista de historial.
+  \item \textbf{flutter\_map:} Integración de mapas \gls{osm} en Flutter, sin necesidad de clave de API de pago.
+\end{itemize}
+
+\section{Diagramas UML del sistema}
+
+\subsection{Diagrama de casos de uso}
+
+La figura \ref{fig:uml_casos_uso} muestra los actores y casos de uso principales del sistema. El actor \textit{Usuario} interactúa con las cinco funcionalidades de la app móvil, mientras que el \textit{ESP32} actúa como actor secundario que publica telemetría de forma autónoma.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{../figuras/uml_casos_uso.png}
+  \caption{Diagrama de casos de uso del sistema Arnés Inteligente.}
+  \label{fig:uml_casos_uso}
+\end{figure}
+
+\subsection{Diagrama de secuencia}
+
+La figura \ref{fig:uml_secuencia} ilustra el flujo principal de mensajes durante una sesión típica: desde la publicación de telemetría por el ESP32 hasta la respuesta del agente conversacional al usuario.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figuras/uml_secuencia.png}
+  \caption{Diagrama de secuencia del flujo principal: telemetría, inferencia y chat.}
+  \label{fig:uml_secuencia}
+\end{figure}
+
+\section{Planificación temporal y presupuesto}
+
+\subsection{Planificación del proyecto}
+
+El proyecto se desarrolló entre febrero y julio de 2026. La figura \ref{fig:gantt} muestra el diagrama de Gantt con la duración real de cada fase. Algunas fases se solapan intencionadamente: el entrenamiento del modelo (Fase 4) comenzó en paralelo con la integración del GPS (Fase 3) para aprovechar los datos parciales ya recopilados, y la redacción de la memoria se inició antes de finalizar el desarrollo.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figuras/gantt.png}
+  \caption{Diagrama de Gantt del proyecto (febrero -- julio 2026).}
+  \label{fig:gantt}
+\end{figure}
+
+La estimación de horas dedicadas por fase se resume en la tabla \ref{tab:horas}:
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{|l|c|c|}
+    \hline
+    \textbf{Fase} & \textbf{Periodo} & \textbf{Horas estimadas} \\ \hline
+    Planificación y diseño         & Feb 2026 & 25 h \\ \hline
+    Hardware y firmware básico     & Mar 2026 & 45 h \\ \hline
+    Pipeline de datos (MQTT + DB)  & Abr 2026 & 35 h \\ \hline
+    GPS y firmware completo        & May 2026 (1ª quincena) & 20 h \\ \hline
+    Dataset y entrenamiento CNN    & May -- Jun 2026 & 55 h \\ \hline
+    API REST y agente LLM          & Jun 2026 (1ª quincena) & 30 h \\ \hline
+    Aplicación móvil Flutter       & Jun -- Jul 2026 & 60 h \\ \hline
+    Redacción de la memoria        & Jun -- Jul 2026 & 45 h \\ \hline
+    \textbf{Total}                 & Feb -- Jul 2026 & \textbf{315 h} \\ \hline
+  \end{tabular}
+  \caption{Estimación de horas por fase del proyecto.}
+  \label{tab:horas}
+\end{table}
+
+\subsection{Presupuesto del proyecto}
+
+El presupuesto total del proyecto se desglosa en tres partidas: hardware, software y costes de personal (tabla \ref{tab:presupuesto}).
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{|l|l|r|}
+    \hline
+    \textbf{Partida} & \textbf{Concepto} & \textbf{Coste} \\ \hline
+    \multirow{5}{*}{Hardware}
+      & ESP32 DevKit v1              &  4,50 € \\
+      & Módulo MPU6500               &  2,80 € \\
+      & Módulo GPS NEO-6M            &  7,90 € \\
+      & Módulo carga TP4056 + batería LiPo &  5,20 € \\
+      & Cables, protoboard, filamento PLA  &  6,60 € \\ \hline
+    \multirow{2}{*}{Software}
+      & Herramientas (ESP-IDF, TF, Flutter, Ollama\ldots) & 0,00 € \\
+      & Servicios en la nube         & 0,00 € \\ \hline
+    \multirow{2}{*}{Personal}
+      & 315 h × 15 €/h (perfil: estudiante/junior) & 4.725,00 € \\
+      & Amortización equipo (PC, 3 años, 5 meses) & 55,00 € \\ \hline
+    \multicolumn{2}{|l|}{\textbf{Coste total del proyecto}} & \textbf{4.807,00 €} \\ \hline
+  \end{tabular}
+  \caption{Presupuesto desglosado del proyecto.}
+  \label{tab:presupuesto}
+\end{table}
+
+El coste de hardware asciende a 27 €, lo que supone menos del 1\% del presupuesto total, confirmando que la mayor parte del valor del proyecto reside en el trabajo de desarrollo e investigación. La ausencia de licencias de software o servicios en la nube es una ventaja directa del enfoque \textit{open source} y \textit{local-first} adoptado.
+
+\section{Entorno de desarrollo y control de versiones}
+
+Todo el código fuente del proyecto se gestiona mediante Git y se aloja en un repositorio privado. El entorno de desarrollo principal es un ordenador de sobremesa con sistema operativo Linux (Ubuntu 24.04), donde se ejecutan simultáneamente el servidor (Docker + Python) y el entorno de desarrollo de Flutter.
+
+El entrenamiento del modelo se realiza en Jupyter Notebook, lo que facilita la exploración interactiva y la visualización de métricas durante el proceso.

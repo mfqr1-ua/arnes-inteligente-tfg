@@ -1,0 +1,62 @@
+\chapter{Esquema de conexiones del hardware}
+\label{anexo:hardware}
+
+Este anexo recoge los diagramas de conexión del nodo sensor del sistema Arnés Inteligente.
+
+\section{Pinout del ESP32}
+
+La tabla \ref{tab:pinout} resume la asignación de pines del ESP32 en el prototipo:
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{|c|c|l|}
+    \hline
+    \textbf{Pin ESP32} & \textbf{Función} & \textbf{Periférico conectado} \\ \hline
+    GPIO21 & I\textsuperscript{2}C SDA & MPU6500 (acelerómetro) \\ \hline
+    GPIO22 & I\textsuperscript{2}C SCL & MPU6500 (acelerómetro) \\ \hline
+    GPIO26 & UART2 RX & GPS NEO-6M TX \\ \hline
+    GPIO27 & UART2 TX & GPS NEO-6M RX \\ \hline
+    3V3    & Alimentación 3.3V & MPU6500 VCC \\ \hline
+    5V     & Alimentación 5V & GPS NEO-6M VCC \\ \hline
+    GND    & Masa común & MPU6500, GPS, TP4056 \\ \hline
+  \end{tabular}
+  \caption{Asignación de pines del ESP32 en el prototipo.}
+  \label{tab:pinout}
+\end{table}
+
+\section{Diagrama esquemático}
+
+El esquema de conexiones completo del nodo sensor se muestra en la figura~\ref{fig:esquema_definitivo} del capítulo de Desarrollo.
+
+\section{Parámetros de configuración del firmware}
+
+Para adaptar el firmware a una instalación concreta, se deben modificar las constantes al principio del fichero \texttt{paso7\_wifi+mqtt.ino}:
+
+\begin{lstlisting}[style=C, caption={Constantes de configuración del firmware}, label=lst:config_fw]
+const char* WIFI_SSID   = "NombreDeRedWiFi";
+const char* WIFI_PASS   = "ContraseñaWiFi";
+const char* MQTT_HOST   = "192.168.X.X";   // IP del servidor (hostname -I)
+const char* DISPOSITIVO = "perro-1";       // Identificador único del dispositivo
+\end{lstlisting}
+
+La dirección IP del servidor se obtiene ejecutando \texttt{hostname -I} en el ordenador donde corre Docker. El ESP32 y el servidor deben estar en la misma red WiFi (banda 2.4 GHz; el ESP32 no soporta 5 GHz).
+
+\section{Lista de materiales}
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{|l|c|c|}
+    \hline
+    \textbf{Componente} & \textbf{Cantidad} & \textbf{Precio estimado (€)} \\ \hline
+    ESP32 DevKit v1 & 1 & $\sim$5.00 \\ \hline
+    Módulo MPU6500 & 1 & $\sim$3.00 \\ \hline
+    Módulo GPS NEO-6M & 1 & $\sim$8.00 \\ \hline
+    Módulo carga TP4056 & 1 & $\sim$1.50 \\ \hline
+    Batería LiPo 3.7V 1000mAh & 1 & $\sim$6.00 \\ \hline
+    Placa de prototipado (breadboard) & 1 & $\sim$2.00 \\ \hline
+    Cables jumper & varios & $\sim$1.50 \\ \hline
+    \textbf{Total} & & \textbf{$\sim$27.00} \\ \hline
+  \end{tabular}
+  \caption{Lista de materiales del nodo sensor.}
+  \label{tab:bom}
+\end{table}

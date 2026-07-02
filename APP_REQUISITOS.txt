@@ -1,0 +1,244 @@
+================================================================
+REQUISITOS Y FUNCIONALIDADES — APP ARNÉS INTELIGENTE
+================================================================
+Última actualización: junio 2026
+Contexto: app móvil que consume un backend FastAPI local.
+El backend corre en el mismo ordenador que Docker (Mosquitto + InfluxDB).
+La app NUNCA habla directamente con InfluxDB ni con el ESP32.
+================================================================
+
+
+----------------------------------------------------------------
+1. ARQUITECTURA GENERAL
+----------------------------------------------------------------
+
+  [ESP32] --> MQTT --> [Mosquitto] --> [ingesta.py] --> [InfluxDB]
+                                                            |
+                                              [Backend FastAPI]
+                                            /        |        \
+                                    [CNN inferencia] [Agente LLM]
+                                                     |
+                                               [App móvil]
+
+  - Backend: FastAPI (Python), corre en el mismo PC que Docker.
+  - Agente LLM: Ollama (local) + LangChain.
+  - App: consume el backend vía HTTP/REST (JSON).
+  - Red: app y backend en la misma WiFi local (misma red que el ESP32).
+  - Sin nube, sin login, sin datos externos. Todo local-first.
+
+
+----------------------------------------------------------------
+2. BACKEND — FastAPI (servidor/api.py o servidor/backend/)
+----------------------------------------------------------------
+
+ENDPOINTS OBLIGATORIOS:
+
+  GET  /estado
+       → devuelve si el dispositivo está activo (última lectura < 10 s)
+         y si el agente LLM está disponible.
+       → { "dispositivo_activo": bool, "ultima_lectura": timestamp, "agente_ok": bool }
+
+  GET  /actividad/actual
+       → última actividad clasificada por la CNN (o "desconocido" si no hay modelo).
+       → { "estado": "caminando", "confianza": 0.92, "timestamp": "..." }
+
+  GET  /actividad/historial
+       → parámetros: desde (ISO8601), hasta (ISO8601), dispositivo (opcional)
+       → lista de { timestamp, estado, confianza } para pintar la línea de tiempo.
+
+  GET  /actividad/resumen_dia
+       → parámetros: fecha (YYYY-MM-DD), dispositivo (opcional)
+       → { "durmiendo_min": 420, "quieto_min": 60, "caminando_min": 45, "corriendo_min": 15 }
+
+  GET  /ubicacion/actual
+       → última posición GPS con fix válido (lat != 0, lon != 0).
+       → { "lat": 38.266, "lon": -0.713, "timestamp": "..." }
+         o { "fix": false } si no hay señal.
+
+  GET  /ubicacion/trayectoria
+       → parámetros: fecha (YYYY-MM-DD), dispositivo (opcional)
+       → lista de { lat, lon, timestamp } para pintar la ruta en el mapa.
+
+  GET  /perro
+       → datos del perro activo (nombre, tamaño, foto_url opcional).
+       → { "nombre": "Max", "tamano": "mediano", "dispositivo": "arnes-perro-real" }
+
+  POST /chat
+       → body: { "mensaje": "¿Cuánto ha caminado Max hoy?" }
+       → el backend pasa el mensaje al agente LLM con contexto de InfluxDB.
+       → { "respuesta": "Max ha caminado unos 32 minutos hoy..." }
+       → respuesta en streaming preferida (Server-Sent Events o chunked).
+
+  GET  /acelerometro/raw
+       → últimas N muestras crudas (ax, ay, az). Útil para debug.
+       → parámetro: n (default 50).
+
+
+LÓGICA INTERNA DEL BACKEND:
+
+  - Inferencia CNN en tiempo real: cada vez que llegan 50 muestras nuevas
+    (ventana 2 s a 25 Hz), clasifica y guarda el resultado en InfluxDB
+    como campo "actividad_predicha" en la misma measurement "telemetria"
+    (o una measurement separada "predicciones").
+  - El backend carga modelo_actividad.keras y preprocesado.joblib al arrancar.
+  - Si no hay modelo entrenado, devuelve "desconocido" sin error.
+
+AGENTE LLM (LangChain + Ollama):
+
+  - Modelo: llama3 o mistral (lo que tenga el usuario instalado en Ollama).
+  - Herramientas que el agente puede usar:
+      * consultar_actividad_actual()
+      * consultar_resumen_dia(fecha)
+      * consultar_historial(desde, hasta)
+      * consultar_ubicacion_actual()
+  - Idioma: responde siempre en español.
+  - Personalidad: amigable, conciso, orientado al bienestar del perro.
+  - Contexto inyectado: nombre del perro, tamaño, datos del día.
+  - Sin acceso a internet (Ollama corre 100% local).
+
+
+----------------------------------------------------------------
+3. APP MÓVIL — Pantallas y funcionalidades
+----------------------------------------------------------------
+
+PANTALLA 0 — CONFIGURACIÓN INICIAL (solo la primera vez)
+  - Pedir la IP del servidor (ej: 192.168.1.135) y el puerto (8086 no, el de FastAPI: 8000).
+  - Nombre del perro.
+  - Guardar en preferencias locales (SharedPreferences / AsyncStorage).
+  - Botón "Comprobar conexión" → llama a GET /estado y muestra OK/error.
+
+
+PANTALLA 1 — INICIO / DASHBOARD (pantalla principal)
+  - Nombre del perro en la cabecera + indicador "en línea / sin señal".
+  - Tarjeta ACTIVIDAD ACTUAL:
+      * Icono grande del estado actual (durmiendo 💤 / quieto 🐕 / caminando 🚶 / corriendo 🏃).
+      * Nombre del estado en texto grande.
+      * Barra de confianza (%) si la CNN ya está entrenada.
+      * Tiempo que lleva en ese estado (ej: "llevando 8 min caminando").
+  - Tarjeta RESUMEN DEL DÍA (gráfico de tarta o barras horizontales):
+      * Minutos en cada actividad: durmiendo / quieto / caminando / corriendo.
+  - Tarjeta ÚLTIMA UBICACIÓN:
+      * Miniatura del mapa con un pin en la última posición conocida.
+      * Botón "Ver mapa completo" → navega a Pantalla 3.
+  - Actualización automática cada 5 segundos (polling o WebSocket).
+
+
+PANTALLA 2 — HISTORIAL DE ACTIVIDAD
+  - Selector de fecha (por defecto: hoy).
+  - Línea de tiempo horizontal (timeline):
+      * Eje X = horas del día (0–24 h).
+      * Bloques de color por actividad (verde=corriendo, amarillo=caminando,
+        gris=quieto, azul=durmiendo).
+      * Al tocar un bloque → muestra hora inicio, hora fin, duración.
+  - Gráfico de barras con minutos totales por actividad del día seleccionado.
+  - Selector de dispositivo si hay más de un perro en InfluxDB.
+
+
+PANTALLA 3 — MAPA / UBICACIÓN
+  - Mapa interactivo (OpenStreetMap vía flutter_map o similar; sin API key de Google).
+  - Pin con la posición actual del perro (última con fix GPS válido).
+  - Trayectoria del día dibujada como polilínea sobre el mapa.
+  - Botón "Centrar en el perro".
+  - Indicador de si el GPS tiene fix o no ("Sin señal GPS" si lat=0 y lon=0).
+  - Selector de fecha para ver trayectorias pasadas.
+
+
+PANTALLA 4 — CHAT CON EL AGENTE
+  - Interfaz de mensajes estilo chat (burbujas usuario / agente).
+  - Campo de texto + botón enviar.
+  - Indicador "Pensando..." mientras el agente responde.
+  - Sugerencias de preguntas rápidas (chips clicables):
+      * "¿Cómo ha dormido Max esta noche?"
+      * "¿Cuánto ha corrido hoy?"
+      * "¿Dónde está Max ahora?"
+      * "Resumen de la semana"
+  - Si el agente LLM no está disponible → mensaje de error claro
+    ("El asistente no está disponible. ¿Tienes Ollama corriendo?").
+  - Historial de la conversación guardado en local (solo la sesión actual).
+
+
+PANTALLA 5 — AJUSTES
+  - Cambiar IP/puerto del servidor.
+  - Cambiar nombre del perro.
+  - Versión de la app y estado del sistema:
+      * Docker: activo/inactivo.
+      * InfluxDB: activo/inactivo.
+      * Agente LLM: activo/inactivo.
+      * Último dato recibido: timestamp.
+  - Botón "Borrar datos de hoy" (llama a un endpoint del backend, con confirmación).
+
+
+----------------------------------------------------------------
+4. REQUISITOS NO FUNCIONALES
+----------------------------------------------------------------
+
+  - Framework app: Flutter (Dart). Target: Android primero.
+    Elegido porque: cross-platform, rendimiento nativo, flutter_map para OSM.
+  - Sin dependencias de servicios externos de pago (Google Maps, Firebase, etc.).
+  - La app funciona en red local (WiFi). No requiere internet.
+  - El backend debe arrancar con un solo comando: `uvicorn api:app --reload`.
+  - Polling cada 5 s en el dashboard (no WebSocket para simplificar).
+  - Timeout de llamadas HTTP: 5 s (evitar colgar la UI si el servidor no responde).
+  - La app muestra siempre el último dato conocido aunque pierda conexión
+    (cache local mínima).
+  - Idioma: español en toda la UI.
+  - Compatible con Android 8.0+ (API 26+).
+
+
+----------------------------------------------------------------
+5. ESTRUCTURA DE FICHEROS PROPUESTA
+----------------------------------------------------------------
+
+  servidor/
+    api.py              ← FastAPI: todos los endpoints
+    agente.py           ← LangChain + Ollama: lógica del agente
+    inferencia.py       ← carga CNN y hace predict sobre ventanas
+    requirements.txt    ← añadir fastapi, uvicorn, langchain, ollama
+
+  app/
+    pubspec.yaml
+    lib/
+      main.dart
+      config.dart         ← IP servidor, constantes
+      screens/
+        dashboard.dart
+        historial.dart
+        mapa.dart
+        chat.dart
+        ajustes.dart
+      widgets/
+        actividad_card.dart
+        resumen_dia_chart.dart
+        timeline_actividad.dart
+      services/
+        api_service.dart  ← todas las llamadas HTTP al backend
+        storage_service.dart ← SharedPreferences
+
+
+----------------------------------------------------------------
+6. ORDEN DE IMPLEMENTACIÓN RECOMENDADO
+----------------------------------------------------------------
+
+  Fase 1 — Backend base (sin agente):
+    1. api.py con /estado, /actividad/actual, /actividad/resumen_dia,
+       /ubicacion/actual, /ubicacion/trayectoria.
+    2. Inferencia CNN en tiempo real (inferencia.py).
+    3. Probar con curl / Postman antes de tocar Flutter.
+
+  Fase 2 — App Flutter (sin chat):
+    4. Pantalla de configuración (IP + nombre perro).
+    5. Dashboard con actividad actual y resumen del día.
+    6. Mapa con trayectoria.
+    7. Historial con timeline.
+
+  Fase 3 — Agente y chat:
+    8. agente.py con LangChain + Ollama.
+    9. Endpoint POST /chat en el backend.
+    10. Pantalla de chat en Flutter.
+
+  Fase 4 — Pulido:
+    11. Pantalla de ajustes y estado del sistema.
+    12. Manejo de errores y estados sin conexión.
+    13. Iconos, colores y estilo visual final.
+
+================================================================

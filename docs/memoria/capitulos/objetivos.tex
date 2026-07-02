@@ -1,0 +1,80 @@
+\chapter{Objetivos}
+\label{objetivos}
+
+\section{Objetivo general}
+
+El objetivo general de este \gls{tfg} es diseñar, implementar y validar un sistema \gls{iot} de bajo coste para la monitorización continua y automática de la actividad física de un perro, integrando hardware embebido, un clasificador de actividad basado en aprendizaje profundo y una aplicación móvil que expone los datos al usuario mediante una interfaz intuitiva y un asistente conversacional local.
+
+\section{Objetivos específicos}
+
+Los objetivos específicos que concretan el objetivo general son los siguientes:
+
+\begin{enumerate}
+  \item \textbf{Diseñar e implementar el nodo sensor.} Construir un prototipo hardware basado en el microcontrolador ESP32 que integre un acelerómetro triaxial (MPU6500) y un receptor GPS (NEO-6M), con capacidad para capturar datos a 25 Hz y transmitirlos en tiempo real al servidor mediante el protocolo \gls{mqtt} sobre la red WiFi local.
+
+  \item \textbf{Desarrollar el pipeline de datos del servidor.} Implementar un servidor local compuesto por un broker MQTT (Mosquitto), una base de datos de series temporales (InfluxDB) y una \gls{api} REST (FastAPI) que reciba, almacene y exponga los datos del arnés y las predicciones del clasificador.
+
+  \item \textbf{Entrenar un clasificador de actividad basado en aprendizaje profundo.} Recopilar datos de acelerómetro etiquetados de varios perros, diseñar y entrenar una red neuronal convolucional 1D con capa \gls{lstm} que clasifique la actividad del perro en al menos tres categorías (descansando, caminando, corriendo) y supere en precisión a una línea base de Random Forest.
+
+  \item \textbf{Integrar el modelo de clasificación en el servidor.} Cargar el modelo entrenado en la \gls{api} y realizar inferencia en tiempo real sobre ventanas deslizantes de la señal del acelerómetro, de forma que la actividad predicha esté disponible para la aplicación móvil con una latencia inferior a 2 segundos.
+
+  \item \textbf{Implementar un agente conversacional local.} Integrar un \gls{llm} ejecutado localmente mediante Ollama que responda en lenguaje natural a preguntas del usuario sobre la actividad y posición del perro, consultando la base de datos en tiempo real para construir contexto sin depender de servicios externos.
+
+  \item \textbf{Desarrollar la aplicación móvil.} Crear una aplicación Flutter para Android que muestre la actividad actual del perro, el historial de actividad con gráficos, la trayectoria GPS en un mapa y una interfaz de chat con el agente conversacional.
+
+  \item \textbf{Validar el sistema de forma integral.} Evaluar el clasificador con métricas estándar (F1-score por clase, accuracy) y verificar el funcionamiento end-to-end del sistema completo, desde el arnés hasta la aplicación.
+\end{enumerate}
+
+\section{Alcance y exclusiones}
+
+El presente trabajo abarca el diseño e implementación de todos los componentes del sistema, pero con las siguientes acotaciones:
+
+\begin{itemize}
+  \item El sistema se valida sobre un conjunto reducido de perros y sesiones de grabación. No se pretende publicar un modelo de producción generalizable a todas las razas.
+  \item El hardware es un prototipo de laboratorio: la integración mecánica en un arnés real queda fuera del alcance.
+  \item La aplicación móvil se desarrolla únicamente para Android. La versión iOS queda como trabajo futuro.
+  \item El agente conversacional utiliza un modelo preentrenado sin ajuste fino sobre datos propios (\textit{fine-tuning}).
+  \item La infraestructura se despliega en la red local del usuario. La gestión de acceso remoto o despliegue en la nube queda fuera del alcance.
+\end{itemize}
+
+\section{Requisitos del sistema}
+
+\subsection{Requisitos funcionales}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{|c|p{0.75\textwidth}|}
+    \hline
+    \textbf{ID} & \textbf{Descripción} \\ \hline
+    RF-01 & El nodo sensor debe capturar y transmitir datos de acelerómetro a 25 Hz. \\ \hline
+    RF-02 & El nodo sensor debe capturar y transmitir coordenadas GPS cuando haya fix. \\ \hline
+    RF-03 & El servidor debe almacenar los datos del arnés en la base de datos de series temporales. \\ \hline
+    RF-04 & El servidor debe clasificar la actividad del perro en tiempo real y almacenar las predicciones. \\ \hline
+    RF-05 & La API debe exponer la actividad actual, el historial y la posición GPS. \\ \hline
+    RF-06 & La aplicación debe mostrar la actividad actual con su nivel de confianza. \\ \hline
+    RF-07 & La aplicación debe mostrar un historial de actividad por franjas horarias. \\ \hline
+    RF-08 & La aplicación debe mostrar la trayectoria GPS del perro en un mapa. \\ \hline
+    RF-09 & La aplicación debe permitir chatear con el agente conversacional local. \\ \hline
+    RF-10 & El agente debe responder utilizando datos actuales de la base de datos. \\ \hline
+  \end{tabular}
+  \caption{Requisitos funcionales del sistema.}
+  \label{tab:rf}
+\end{table}
+
+\subsection{Requisitos no funcionales}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{|c|p{0.75\textwidth}|}
+    \hline
+    \textbf{ID} & \textbf{Descripción} \\ \hline
+    RNF-01 & La latencia entre la captura del sensor y la predicción visible en la app debe ser inferior a 2 segundos. \\ \hline
+    RNF-02 & El sistema no debe enviar ningún dato a servidores externos (privacidad local). \\ \hline
+    RNF-03 & El F1-score del clasificador debe ser superior al de la línea base de Random Forest. \\ \hline
+    RNF-04 & El firmware debe reiniciarse automáticamente ante fallos (watchdog). \\ \hline
+    RNF-05 & El servidor debe arrancar mediante un único script y no requerir configuración manual. \\ \hline
+    RNF-06 & La aplicación debe funcionar en dispositivos Android con API level $\geq$ 24. \\ \hline
+  \end{tabular}
+  \caption{Requisitos no funcionales del sistema.}
+  \label{tab:rnf}
+\end{table}

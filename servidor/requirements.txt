@@ -2,3 +2,14 @@
 # Instálalas con:  pip install -r requirements.txt
 paho-mqtt==2.1.0
 influxdb-client==1.43.0
+
+# Backend API
+fastapi>=0.111.0
+uvicorn[standard]>=0.29.0
+
+# Agente LLM — usa Ollama directamente (sin LangChain)
+requests>=2.31.0
+
+# Inferencia CNN (opcional — necesita modelo_actividad.keras entrenado)
+tensorflow>=2.15.0
+joblib>=1.3.0

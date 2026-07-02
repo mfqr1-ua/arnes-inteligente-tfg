@@ -1,0 +1,95 @@
+\chapter{Manual de usuario de la aplicación}
+\label{anexo:manual}
+
+Este anexo describe el funcionamiento de la aplicación móvil desde el punto de vista del usuario final, sin necesidad de conocimientos técnicos. Se asume que el servidor ya está en marcha (véase el Anexo \ref{anexo:instalacion}) y que el arnés está colocado al perro.
+
+\section{Requisitos previos}
+
+\begin{itemize}
+  \item Dispositivo Android con versión 8.0 (Oreo) o superior.
+  \item El móvil y el ordenador servidor deben estar en la misma red WiFi.
+  \item El arnés (ESP32) debe estar encendido y conectado a la misma red.
+\end{itemize}
+
+\section{Primeros pasos: configuración inicial}
+
+Al abrir la aplicación por primera vez, se recomienda comenzar por la pantalla de \textbf{Ajustes} (icono de engranaje en la barra inferior):
+
+\begin{enumerate}
+  \item \textbf{IP del servidor:} introduce la dirección IP del ordenador donde corre el servidor. Puedes obtenerla ejecutando \texttt{ip addr} en el servidor o buscando en el router. Ejemplo: \texttt{192.168.1.100}.
+  \item \textbf{Puerto:} deja el valor por defecto (\texttt{8000}) salvo que lo hayas cambiado.
+  \item \textbf{Nombre del perro:} escribe el nombre de tu perro. Aparecerá en las pantallas principales.
+  \item Pulsa \textbf{Guardar} y luego \textbf{Comprobar conexión}. Si todo está bien, verás los indicadores de estado en verde.
+\end{enumerate}
+
+\section{Pantalla de Inicio}
+
+La pantalla principal muestra en tiempo real:
+
+\begin{itemize}
+  \item \textbf{Actividad actual:} un icono y texto grande que indica si el perro está \textit{Descansando}, \textit{Caminando} o \textit{Corriendo}, junto con el porcentaje de confianza del modelo.
+  \item \textbf{Resumen de hoy:} barras horizontales que muestran cuántos minutos lleva el perro en cada actividad desde las 00:00.
+  \item \textbf{Última ubicación conocida:} coordenadas GPS de la última posición registrada, con un enlace directo a la pantalla de Mapa.
+\end{itemize}
+
+La actividad se actualiza automáticamente cada 2 segundos mientras el arnés está en funcionamiento.
+
+\section{Pantalla de Historial}
+
+Muestra el desglose de actividad del día seleccionado:
+
+\begin{itemize}
+  \item Usa el selector de fecha (parte superior) para consultar días anteriores.
+  \item La sección \textbf{Tiempo por actividad} resume en minutos el total de cada clase.
+  \item La \textbf{Línea de tiempo} muestra cada episodio de actividad con su hora de inicio, fin y duración.
+\end{itemize}
+
+\section{Pantalla de Mapa}
+
+Muestra la trayectoria GPS del perro sobre un mapa de OpenStreetMap:
+
+\begin{itemize}
+  \item El marcador verde con la huella indica la posición actual del perro.
+  \item Usa los botones de zoom o pellizca la pantalla para navegar.
+  \item El botón de recentrado (esquina inferior derecha) vuelve a centrar el mapa en la posición actual.
+  \item La etiqueta \textbf{GPS activo} en la parte inferior confirma que se están recibiendo coordenadas en tiempo real.
+\end{itemize}
+
+\textbf{Nota:} el GPS necesita señal exterior. En interior, la posición puede no actualizarse o mostrar la última posición conocida.
+
+\section{Pantalla de Asistente}
+
+Permite hacer preguntas en lenguaje natural al agente conversacional:
+
+\begin{itemize}
+  \item Escribe tu pregunta en el campo inferior y pulsa el botón de envío (flecha verde).
+  \item El agente consulta la base de datos en tiempo real y responde basándose en los datos reales del perro.
+  \item Ejemplos de preguntas útiles:
+    \begin{itemize}
+      \item \textit{``¿Dónde está mi perro?''}
+      \item \textit{``¿Qué está haciendo ahora mismo?''}
+      \item \textit{``¿Cuánto ha caminado hoy?''}
+      \item \textit{``¿Ha hecho suficiente ejercicio?''}
+      \item \textit{``¿A qué hora descansó más tiempo?''}
+    \end{itemize}
+\end{itemize}
+
+El tiempo de respuesta es de 3--8 segundos dependiendo del hardware del servidor. Si el agente LLM no está disponible, la app mostrará un mensaje de error con instrucciones para activarlo.
+
+\section{Solución de problemas comunes}
+
+\begin{table}[ht]
+  \centering
+  \small
+  \begin{tabular}{|p{0.35\textwidth}|p{0.55\textwidth}|}
+    \hline
+    \textbf{Problema} & \textbf{Solución} \\ \hline
+    La app no conecta con el servidor & Verifica que el servidor está encendido (\texttt{python api.py}) y que la IP y puerto en Ajustes son correctos \\ \hline
+    La actividad no se actualiza & Comprueba que el arnés está encendido y conectado a la WiFi. Revisa el LED de estado del ESP32 \\ \hline
+    El mapa no muestra posición GPS & El módulo GPS necesita señal exterior. Espera 1--2 minutos en campo abierto para el primer fix \\ \hline
+    El asistente responde ``no disponible'' & Inicia Ollama en el servidor: \texttt{ollama serve} y comprueba que el modelo está descargado (\texttt{ollama list}) \\ \hline
+    Los indicadores en Ajustes están en rojo & Sigue el orden: primero asegúrate de que Docker está corriendo (\texttt{docker compose up -d}), luego \texttt{python api.py} \\ \hline
+  \end{tabular}
+  \caption{Solución de los problemas más frecuentes en la app.}
+  \label{tab:troubleshooting_app}
+\end{table}

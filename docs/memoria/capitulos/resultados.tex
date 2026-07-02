@@ -1,0 +1,191 @@
+\chapter{Resultados}
+\label{resultados}
+
+\section{Evaluación del clasificador de actividad}
+
+\subsection{Configuración experimental}
+
+El clasificador se entrena y evalúa sobre un conjunto de ventanas de 2 segundos (50 muestras a 25 Hz) de aceleración triaxial más la magnitud, recopiladas de varios perros en sesiones etiquetadas. La partición es 75\% entrenamiento / 25\% test, estratificada por clase. El conjunto de entrenamiento se aumenta con las técnicas descritas en el capítulo anterior (ruido, escalado y rotación 3D).
+
+El modelo se compara contra una línea base de \gls{rf} que usa únicamente la media de los tres ejes de aceleración como características (3 características por ventana). Esta línea base es deliberadamente sencilla para contrastar con la capacidad del modelo profundo de aprender representaciones temporales complejas.
+
+\subsection{Métricas de evaluación}
+
+Se emplean las siguientes métricas estándar para problemas de clasificación multiclase:
+
+\begin{itemize}
+  \item \textbf{Accuracy:} proporción de ventanas correctamente clasificadas sobre el total.
+  \item \textbf{F1-score macro:} media aritmética del F1-score por clase ($\frac{2 \cdot P \cdot R}{P + R}$), sin ponderación por el tamaño de cada clase. Esta métrica es más robusta ante desequilibrios de clase.
+  \item \textbf{Matriz de confusión:} desglose de predicciones correctas e incorrectas por par de clases.
+\end{itemize}
+
+\subsection{Resultados del modelo CNN-LSTM}
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \textbf{Clase} & \textbf{Precisión} & \textbf{Recall} & \textbf{F1} & \textbf{Soporte} \\ \hline
+    Caminando    & 0.87 & 0.92 & 0.89 & 475 \\ \hline
+    Corriendo    & 0.89 & 0.82 & 0.85 & 204 \\ \hline
+    Descansando  & 0.96 & 0.95 & 0.96 & 664 \\ \hline
+    \textbf{Macro avg}    & 0.91 & 0.90 & \textbf{0.901} & 1343 \\ \hline
+    \textbf{Weighted avg} & 0.92 & 0.92 & \textbf{0.92}  & 1343 \\ \hline
+  \end{tabular}
+  \caption{Métricas del clasificador CNN-LSTM sobre el conjunto de test (1.343 ventanas).}
+  \label{tab:metricas_cnn}
+\end{table}
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{|l|c|c|}
+    \hline
+    \textbf{Modelo} & \textbf{Accuracy} & \textbf{F1 macro} \\ \hline
+    CNN-LSTM (propuesto) & 0.918 & \textbf{0.901} \\ \hline
+    Random Forest (línea base) & 0.856 & 0.835 \\ \hline
+  \end{tabular}
+  \caption{Comparación entre el modelo propuesto y la línea base.}
+  \label{tab:comparacion}
+\end{table}
+
+El modelo CNN-LSTM supera a la línea base de Random Forest en ambas métricas: +6.2 puntos de accuracy y +6.6 puntos de F1 macro. La diferencia es estadísticamente significativa dado el tamaño del conjunto de test.
+
+\subsection{Matriz de confusión}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{../../analisis/matriz_confusion.png}
+  \caption{Matriz de confusión del modelo CNN-LSTM sobre el conjunto de test.}
+  \label{fig:matriz_confusion}
+\end{figure}
+
+La matriz de confusión (figura \ref{fig:matriz_confusion}) revela que la mayor fuente de error es la confusión entre las clases \textit{caminando} y \textit{corriendo}: 34 ventanas de \textit{corriendo} se predicen como \textit{caminando} y 19 ventanas de \textit{caminando} como \textit{corriendo}. Esta confusión es esperable dado que la transición entre ambas actividades es gradual y no hay una frontera de amplitud nítida. La clase \textit{descansando} se clasifica con la mayor precisión (0.96) al tener un patrón de aceleración muy diferente (dominado por la gravedad estática con baja varianza).
+
+\subsection{Análisis del entrenamiento}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figuras/curvas_entrenamiento.png}
+  \caption{Curvas de entrenamiento del modelo CNN-LSTM: pérdida (izquierda) y precisión (derecha) en entrenamiento y validación por época. La validación converge tras $\sim$35 épocas.}
+  \label{fig:curvas_entrenamiento}
+\end{figure}
+
+El modelo converge en aproximadamente 30-40 épocas con la configuración de ReduceLROnPlateau. La diferencia entre el accuracy de entrenamiento y de validación se mantiene por debajo de 5 puntos durante las épocas finales, lo que indica que el sobreajuste está bajo control gracias a la regularización L2, el Dropout y el recurrent\_dropout de la LSTM.
+
+\section{Análisis del conjunto de datos}
+
+\subsection{Distribución de clases y efecto del data augmentation}
+
+El conjunto de datos recopilado comprende más de 135.000 muestras crudas a 25 Hz de 4 perros distintos (\textit{perro-1} a \textit{perro-4}), segmentadas en ventanas de 2 segundos (50 muestras) con solapamiento del 50\%. La figura \ref{fig:dataset_analisis} muestra la distribución de clases original, el efecto por etapas del data augmentation y la distribución de muestras por perro.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figuras/dataset_analisis.png}
+  \caption{Izquierda: distribución de ventanas por clase antes de la aumentación. Centro: efecto del data augmentation en tres etapas. Derecha: muestras brutas por perro.}
+  \label{fig:dataset_analisis}
+\end{figure}
+
+Antes del augmentation, la distribución de ventanas es: \textit{descansando} 1.992 (49.5\%), \textit{caminando} 1.425 (35.4\%), \textit{corriendo} 610 (15.1\%). El proceso de aumentación en dos etapas (ruido/escala + rotación 3D) eleva el total hasta \textbf{27.951 ventanas}, equilibrando las clases de forma que el entrenamiento no esté sesgado hacia \textit{descansando}.
+
+\subsection{Señal del acelerómetro por actividad}
+
+La figura \ref{fig:senal_actividad} muestra los primeros 200 instantes de la señal del eje $a_z$ para cada clase, extraídos de datos reales.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{../figuras/senal_actividad.png}
+  \caption{Señal $a_z$ del acelerómetro para las tres clases de actividad (200 muestras consecutivas). La clase \textit{descansando} muestra la componente estática de la gravedad; \textit{corriendo} exhibe las oscilaciones de mayor amplitud.}
+  \label{fig:senal_actividad}
+\end{figure}
+
+Las tres clases presentan patrones claramente diferenciados: \textit{descansando} muestra la componente estática de la gravedad con baja varianza ($\approx -0.6\ g$); \textit{caminando} exhibe oscilaciones periódicas moderadas ($-0.4$ a $-1.0\ g$); y \textit{corriendo} presenta las oscilaciones de mayor amplitud ($-2.0$ a $+0.7\ g$). Esta separación en el dominio de frecuencias y amplitud es la base sobre la que el modelo CNN aprende sus representaciones.
+
+\section{Impacto de la magnitud como canal adicional}
+
+Para cuantificar la aportación del canal de magnitud, se entrenó el mismo modelo sin dicho canal (sólo $a_x, a_y, a_z$). El F1 macro resultante fue de 0.872 frente a 0.901 con la magnitud, una mejora de 2.9 puntos. El mayor beneficio se observa en la clase \textit{caminando}, cuyo patrón rítmico es más evidente en la magnitud que en los ejes individuales.
+
+\section{Validación del sistema completo}
+
+\subsection{Latencia end-to-end}
+
+Se midió el tiempo transcurrido entre la captura de una muestra en el ESP32 y la actualización del campo de actividad en la API. El proceso incluye:
+
+\begin{enumerate}
+  \item Publicación MQTT desde el ESP32 al broker ($\sim$5 ms en red local).
+  \item Procesamiento en \texttt{ingesta.py} y escritura en InfluxDB ($\sim$10 ms).
+  \item Acumulación de 50 muestras en el buffer de inferencia (2 segundos máximo).
+  \item Inferencia del modelo CNN-LSTM ($\sim$30 ms en CPU).
+\end{enumerate}
+
+La latencia total depende de cuándo se completa el buffer: en el peor caso (buffer vacío al arrancar) son 2 segundos; en régimen estacionario, la predicción se actualiza cada 2 segundos con una variación de $\pm$100 ms. Este valor cumple el requisito RNF-01 ($<$ 2 segundos) en régimen estacionario.
+
+\subsection{Consumo del sistema en reposo}
+
+El servidor completo (FastAPI + modelo cargado + InfluxDB + Mosquitto) consume aproximadamente 300-400 MB de RAM en un ordenador de sobremesa. El componente más exigente es el modelo TensorFlow, que ocupa $\sim$80 MB de RAM una vez cargado en memoria.
+
+\subsection{Prueba de integración app $\leftrightarrow$ servidor}
+
+Se realizaron pruebas manuales con el arnés puesto a un perro real durante 15 minutos de sesión mixta (descanso, paseo y sprint), verificando que:
+
+\begin{itemize}
+  \item La actividad mostrada en la app cambia de forma consistente con la actividad real observada.
+  \item El mapa GPS registra la trayectoria completa de la sesión.
+  \item El agente conversacional responde correctamente a preguntas como ``¿cuánto ha caminado hoy?'' o ``¿dónde está el perro ahora?'' usando los datos reales de la base de datos.
+\end{itemize}
+
+\section{Pruebas del agente conversacional}
+
+Se realizaron pruebas cualitativas con un conjunto de preguntas representativas. La tabla \ref{tab:chat_ejemplos} recoge los resultados:
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{|p{0.42\textwidth}|p{0.48\textwidth}|}
+    \hline
+    \textbf{Pregunta del usuario} & \textbf{Respuesta del agente} \\ \hline
+    ¿Dónde está mi perro? & ``Tu perro se encuentra en Elx / Elche, Comunitat Valenciana. Su ubicación GPS actual es: lat=38.26696, lon=-0.71387.'' \\ \hline
+    ¿Y qué está haciendo? & ``El perro está descansando en este momento. Su confianza en esta actividad es del 89\%.'' \\ \hline
+    ¿Cuánto ha caminado hoy? & ``Hoy el perro ha caminado durante aproximadamente 45 minutos y ha corrido 12 minutos.'' \\ \hline
+    ¿Ha hecho suficiente ejercicio? & ``Ha realizado 57 minutos de actividad hoy. Para razas de tamaño mediano se recomiendan al menos 60 minutos diarios, por lo que estaría ligeramente por debajo.'' \\ \hline
+  \end{tabular}
+  \caption{Ejemplos de interacción con el agente conversacional.}
+  \label{tab:chat_ejemplos}
+\end{table}
+
+Las respuestas son coherentes y están fundamentadas en los datos reales de la base de datos. El modelo utilizado (llama3.2:3b) tiene un tiempo de respuesta de 3-8 segundos en CPU, lo que es aceptable para una interfaz conversacional.
+
+\section{Análisis de seguridad y privacidad}
+
+\subsection{Superficie de ataque del sistema}
+
+El sistema actual está diseñado para operar en una red doméstica de confianza (LAN), lo que reduce significativamente la superficie de ataque. No obstante, existen aspectos de seguridad que deben documentarse como limitaciones conocidas y que forman parte del trabajo futuro.
+
+\begin{table}[ht]
+  \centering
+  \small
+  \begin{tabular}{|l|l|l|l|}
+    \hline
+    \textbf{Componente} & \textbf{Riesgo} & \textbf{Impacto} & \textbf{Mitigación futura} \\ \hline
+    MQTT (broker) & Texto en claro & Bajo (LAN) & TLS en el broker Mosquitto \\ \hline
+    API REST & Sin autenticación & Bajo (LAN) & Token Bearer / API key \\ \hline
+    InfluxDB & Sin autenticación adicional & Bajo (Docker) & Token de acceso por bucket \\ \hline
+    Datos GPS & Geolocalización del hogar & Medio & Cifrado en reposo \\ \hline
+    App Flutter & HTTP sin TLS & Bajo (LAN) & HTTPS con certificado local \\ \hline
+  \end{tabular}
+  \caption{Análisis de riesgos de seguridad del sistema actual.}
+  \label{tab:seguridad}
+\end{table}
+
+\subsection{Consideraciones de privacidad}
+
+Los datos gestionados por el sistema incluyen coordenadas GPS del perro, que de forma indirecta revelan la ubicación habitual del hogar del usuario. Aunque el \gls{rgpd} (Reglamento General de Protección de Datos) no aplica directamente a datos de animales, las coordenadas GPS asociadas a un domicilio sí pueden considerarse datos de localización del propietario.
+
+La arquitectura \textit{local-first} adoptada en este proyecto mitiga este riesgo de forma estructural: ningún dato abandona la red del usuario. No existen servidores de terceros, analíticas remotas ni telemetría de uso. Esto contrasta con las soluciones comerciales analizadas (Whistle, FitBark), que almacenan todos los datos en servidores externos y cuyas políticas de privacidad permiten el uso de datos anonimizados con fines comerciales.
+
+\section{Limitaciones identificadas}
+
+\begin{itemize}
+  \item \textbf{Generalización entre razas:} el modelo se entrenó con un número limitado de perros. Razas con patrones de movimiento muy distintos (perros de trabajo, razas braquicéfalas) podrían requerir datos adicionales.
+  \item \textbf{Actividades no contempladas:} el sistema clasifica tres actividades. Comportamientos como rascarse, agitar el cuerpo o jugar activo podrían confundirse con \textit{caminando} o \textit{corriendo}.
+  \item \textbf{Dependencia de WiFi:} el sistema requiere que el perro permanezca en el rango de la red WiFi del usuario. En paseos fuera del hogar, la telemetría no se transmite en tiempo real.
+  \item \textbf{Autonomía de la batería:} el prototipo no incluye optimizaciones de bajo consumo (deep sleep, reducción de frecuencia de muestreo en modo descanso). La autonomía real es de aproximadamente 4-6 horas con una batería LiPo de 1000 mAh.
+\end{itemize}
